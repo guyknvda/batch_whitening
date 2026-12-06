@@ -1,0 +1,690 @@
+Using config_name: nanogpt
+Overriding wandb_run_name = p12-rms
+Overriding out_dir = /tmp/out-p12-rms
+Overriding normalization_type = full_bw
+Overriding bw_renorm = True
+Overriding bw_renorm_stats = batch
+Overriding bw_group_size = 768
+Overriding batch_center_mode = running_mean
+Overriding bw_warmup = none
+Overriding bw_fast = True
+Overriding bw_side_stream = True
+Overriding bw_whiten = ns_chol
+Overriding bw_ns_iters = 10
+Overriding learning_rate = 0.0006
+Overriding n_layer = 12
+Overriding n_head = 12
+Overriding n_embd = 768
+Overriding wandb_log = False
+Overriding dataset = openwebtext
+Overriding data_root = /home/hsivan/.cache
+Overriding bw_momentum = 0.3
+Overriding bw_fix_factor = 0.4
+Overriding bw_layers = 6
+Overriding bw_post_norm = rms
+normalization_type: full_bw
+batch_center_mode: running_mean
+bw_iter_calibration: False
+tokens per iteration will be: 16,384
+Initializing a new model from scratch
+defaulting to vocab_size of GPT-2 to 50304 (50257 rounded up for efficiency)
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+-----------BW triage------------ 
+
+raw block size: 11
+B, T, C, mu=(32, 64, 768, 0.7) --> blk_size = 12, momentum=0.7
+number of parameters: 123.60M
+n_groups: 1, group_size: 768
+causality check (training-mode forward): leak=0.000e+00
+num decayed parameter tensors: 50, with 123,764,736 parameters
+num non-decayed parameter tensors: 39, with 29,952 parameters
+using fused AdamW: True
+step 0: train loss 10.9540, val loss 10.9543
+step 0: bw input_rms 0.1206 (max 0.1864), output_scale 0.1029, resid_mean_sd 0.5264, running_mean_err 1.0000, token_norm_cv in 0.057 out 0.057
+step 0: cond mlp_in 521.3 [137, 286, 341, 447, 544, 594, 674, 726, 746, 809, 832, 846]
+step 0: cond attn_in 521.1 [155, 322, 364, 416, 508, 565, 668, 709, 736, 786, 813, 826]
+step 0: cond resid 555.4 [157, 288, 380, 491, 596, 645, 714, 766, 782, 840, 855, 868]
+iter 0: loss 10.9589, time 30510.99ms, mfu -100.00%
+iter 10: loss 9.3891, time 97.74ms, mfu 41.36%
+iter 20: loss 8.7363, time 133.67ms, mfu 40.25%
+iter 30: loss 7.6547, time 191.12ms, mfu 38.34%
+iter 40: loss 7.2255, time 191.20ms, mfu 36.62%
+iter 50: loss 7.0368, time 188.27ms, mfu 35.11%
+iter 60: loss 6.8454, time 193.83ms, mfu 33.68%
+iter 70: loss 6.8092, time 198.12ms, mfu 32.36%
+iter 80: loss 6.5593, time 195.24ms, mfu 31.19%
+iter 90: loss 6.4638, time 200.68ms, mfu 30.09%
+iter 100: loss 6.3954, time 195.66ms, mfu 29.14%
+iter 110: loss 6.4361, time 206.32ms, mfu 28.19%
+iter 120: loss 6.3417, time 205.00ms, mfu 27.34%
+iter 130: loss 6.1997, time 182.94ms, mfu 26.82%
+iter 140: loss 6.2152, time 189.71ms, mfu 26.27%
+iter 150: loss 6.1970, time 215.59ms, mfu 25.52%
+iter 160: loss 6.0728, time 200.63ms, mfu 24.98%
+iter 170: loss 5.9647, time 191.16ms, mfu 24.60%
+iter 180: loss 5.9883, time 194.35ms, mfu 24.22%
+iter 190: loss 5.9085, time 196.41ms, mfu 23.85%
+iter 200: loss 6.0396, time 193.67ms, mfu 23.56%
+iter 210: loss 5.9632, time 191.51ms, mfu 23.31%
+iter 220: loss 5.9378, time 190.38ms, mfu 23.10%
+iter 230: loss 5.9014, time 214.09ms, mfu 22.68%
+iter 240: loss 5.8172, time 186.99ms, mfu 22.58%
+step 250: train loss 5.8350, val loss 5.8409
+step 250: bw input_rms 2.3513 (max 3.8885), output_scale 0.4037, resid_mean_sd 0.2288, running_mean_err 0.2741, token_norm_cv in 0.202 out 0.101
+step 250: cond mlp_in 4.066e+04 [2.53e+03, 1.32e+04, 7.55e+03, 6.79e+03, 7.37e+03, 8.1e+03, 1.84e+05, 2.04e+05, 2.26e+05, 2.59e+05, 2.87e+05, 3.15e+05]
+step 250: cond attn_in 1.431e+05 [529, 2.72e+05, 2.52e+05, 2.12e+05, 2.02e+05, 1.97e+05, 1.95e+05, 2.11e+05, 2.38e+05, 2.63e+05, 2.92e+05, 3.21e+05]
+step 250: cond resid 2.814e+05 [2.95e+05, 6.35e+05, 2.58e+05, 2.16e+05, 2.13e+05, 2.05e+05, 2.07e+05, 2.39e+05, 2.74e+05, 3.11e+05, 3.44e+05, 3.75e+05]
+saving checkpoint to /tmp/out-p12-rms
+iter 250: loss 5.7917, time 25413.72ms, mfu 20.33%
+iter 260: loss 5.7281, time 196.55ms, mfu 20.36%
+iter 270: loss 5.8167, time 198.89ms, mfu 20.35%
+iter 280: loss 5.7089, time 197.48ms, mfu 20.37%
+iter 290: loss 5.8502, time 199.26ms, mfu 20.36%
+iter 300: loss 5.8002, time 191.67ms, mfu 20.43%
+iter 310: loss 5.5495, time 192.94ms, mfu 20.48%
+iter 320: loss 5.6993, time 195.60ms, mfu 20.50%
+iter 330: loss 5.6367, time 197.09ms, mfu 20.50%
+iter 340: loss 5.6417, time 194.11ms, mfu 20.54%
+iter 350: loss 5.5814, time 201.98ms, mfu 20.48%
+iter 360: loss 5.5059, time 208.80ms, mfu 20.37%
+iter 370: loss 5.5616, time 208.77ms, mfu 20.27%
+iter 380: loss 5.6856, time 192.91ms, mfu 20.34%
+iter 390: loss 5.5005, time 194.31ms, mfu 20.39%
+iter 400: loss 5.5467, time 194.69ms, mfu 20.42%
+iter 410: loss 5.5344, time 198.82ms, mfu 20.42%
+iter 420: loss 5.5895, time 197.46ms, mfu 20.42%
+iter 430: loss 5.4328, time 195.02ms, mfu 20.45%
+iter 440: loss 5.4482, time 190.85ms, mfu 20.53%
+iter 450: loss 5.5452, time 192.36ms, mfu 20.57%
+iter 460: loss 5.4944, time 189.68ms, mfu 20.65%
+iter 470: loss 5.4432, time 190.13ms, mfu 20.71%
+iter 480: loss 5.4709, time 150.95ms, mfu 21.32%
+iter 490: loss 5.5449, time 150.93ms, mfu 21.86%
+step 500: train loss 5.4342, val loss 5.4365
+step 500: bw input_rms 3.7707 (max 6.0419), output_scale 0.4321, resid_mean_sd 0.1649, running_mean_err 0.2191, token_norm_cv in 0.200 out 0.100
+step 500: cond mlp_in 3.581e+04 [7.33e+03, 3.92e+04, 1.49e+04, 1.01e+04, 8.04e+03, 6.99e+03, 1.02e+05, 9.99e+04, 1.02e+05, 1.08e+05, 1.21e+05, 1.36e+05]
+step 500: cond attn_in 1.1e+05 [761, 4.76e+05, 4.77e+05, 2.85e+05, 1.96e+05, 1.35e+05, 1.09e+05, 1.08e+05, 1.07e+05, 1.13e+05, 1.23e+05, 1.38e+05]
+step 500: cond resid 2.179e+05 [6.43e+05, 1.53e+06, 4.8e+05, 2.66e+05, 1.68e+05, 1.26e+05, 1.14e+05, 1.16e+05, 1.18e+05, 1.25e+05, 1.4e+05, 1.58e+05]
+saving checkpoint to /tmp/out-p12-rms
+iter 500: loss 5.6258, time 24643.56ms, mfu 19.69%
+iter 510: loss 5.4626, time 193.17ms, mfu 19.82%
+iter 520: loss 5.3160, time 196.83ms, mfu 19.89%
+iter 530: loss 5.4163, time 198.25ms, mfu 19.94%
+iter 540: loss 5.3390, time 194.96ms, mfu 20.02%
+iter 550: loss 5.4207, time 191.73ms, mfu 20.13%
+iter 560: loss 5.3608, time 191.45ms, mfu 20.23%
+iter 570: loss 5.3843, time 191.54ms, mfu 20.31%
+iter 580: loss 5.4324, time 194.49ms, mfu 20.36%
+iter 590: loss 5.2718, time 191.63ms, mfu 20.44%
+iter 600: loss 5.3543, time 198.34ms, mfu 20.43%
+iter 610: loss 5.3239, time 190.99ms, mfu 20.50%
+iter 620: loss 5.3541, time 194.59ms, mfu 20.53%
+iter 630: loss 5.2102, time 195.30ms, mfu 20.55%
+iter 640: loss 5.1962, time 191.69ms, mfu 20.60%
+iter 650: loss 5.3009, time 192.99ms, mfu 20.64%
+iter 660: loss 5.3194, time 190.24ms, mfu 20.70%
+iter 670: loss 5.2019, time 192.46ms, mfu 20.73%
+iter 680: loss 5.2965, time 196.78ms, mfu 20.71%
+iter 690: loss 5.1959, time 194.95ms, mfu 20.71%
+iter 700: loss 5.2950, time 197.12ms, mfu 20.69%
+iter 710: loss 5.2566, time 194.14ms, mfu 20.71%
+iter 720: loss 5.1916, time 149.19ms, mfu 21.35%
+iter 730: loss 5.1124, time 149.80ms, mfu 21.91%
+iter 740: loss 5.3135, time 135.18ms, mfu 22.71%
+step 750: train loss 5.2109, val loss 5.2281
+step 750: bw input_rms 4.6474 (max 7.1658), output_scale 0.4591, resid_mean_sd 0.1555, running_mean_err 0.1570, token_norm_cv in 0.212 out 0.123
+step 750: cond mlp_in 2.566e+04 [1.32e+04, 4.89e+04, 1.82e+04, 9.84e+03, 6.59e+03, 4.74e+03, 6.44e+04, 5.63e+04, 4.91e+04, 4.81e+04, 4.91e+04, 5.38e+04]
+step 750: cond attn_in 7.978e+04 [940, 6.13e+05, 5.53e+05, 2.93e+05, 1.8e+05, 1.21e+05, 7.48e+04, 5.96e+04, 5.26e+04, 4.92e+04, 5.12e+04, 5.52e+04]
+step 750: cond resid 1.534e+05 [9.04e+05, 1.93e+06, 5.3e+05, 2.71e+05, 1.59e+05, 9.1e+04, 7.04e+04, 6.34e+04, 5.72e+04, 5.5e+04, 5.51e+04, 6.06e+04]
+saving checkpoint to /tmp/out-p12-rms
+iter 750: loss 5.1386, time 25288.81ms, mfu 20.45%
+iter 760: loss 5.2424, time 189.95ms, mfu 20.54%
+iter 770: loss 5.2522, time 188.65ms, mfu 20.63%
+iter 780: loss 5.2320, time 194.71ms, mfu 20.64%
+iter 790: loss 5.2497, time 190.57ms, mfu 20.70%
+iter 800: loss 5.2033, time 216.85ms, mfu 20.49%
+iter 810: loss 5.1651, time 186.65ms, mfu 20.61%
+iter 820: loss 5.1886, time 187.55ms, mfu 20.70%
+iter 830: loss 5.0714, time 190.85ms, mfu 20.75%
+iter 840: loss 5.1272, time 191.06ms, mfu 20.79%
+iter 850: loss 5.3215, time 189.05ms, mfu 20.85%
+iter 860: loss 5.1682, time 189.96ms, mfu 20.90%
+iter 870: loss 5.1021, time 189.47ms, mfu 20.94%
+iter 880: loss 4.9981, time 192.80ms, mfu 20.94%
+iter 890: loss 5.1025, time 193.62ms, mfu 20.94%
+iter 900: loss 5.0476, time 196.74ms, mfu 20.90%
+iter 910: loss 5.1502, time 195.48ms, mfu 20.88%
+iter 920: loss 5.1868, time 190.50ms, mfu 20.91%
+iter 930: loss 5.2139, time 191.22ms, mfu 20.93%
+iter 940: loss 5.1514, time 193.40ms, mfu 20.93%
+iter 950: loss 5.0683, time 145.58ms, mfu 21.62%
+iter 960: loss 5.0201, time 151.83ms, mfu 22.12%
+iter 970: loss 5.1187, time 144.31ms, mfu 22.71%
+iter 980: loss 5.0921, time 149.34ms, mfu 23.14%
+iter 990: loss 5.0374, time 150.11ms, mfu 23.52%
+step 1000: train loss 5.0559, val loss 5.0523
+step 1000: bw input_rms 4.9076 (max 7.1995), output_scale 0.4750, resid_mean_sd 0.1846, running_mean_err 0.1733, token_norm_cv in 0.222 out 0.132
+step 1000: cond mlp_in 1.81e+04 [2.72e+04, 5.07e+04, 1.88e+04, 9.08e+03, 5.68e+03, 3.42e+03, 3.13e+04, 2.41e+04, 2.26e+04, 2.3e+04, 2.47e+04, 2.78e+04]
+step 1000: cond attn_in 5.482e+04 [1.01e+03, 6.51e+05, 5.08e+05, 2.52e+05, 1.48e+05, 9.39e+04, 5.52e+04, 2.66e+04, 2.42e+04, 2.4e+04, 2.58e+04, 2.87e+04]
+step 1000: cond resid 1.018e+05 [1.18e+06, 1.82e+06, 4.97e+05, 2.32e+05, 1.32e+05, 7.22e+04, 3.52e+04, 2.77e+04, 2.54e+04, 2.5e+04, 2.71e+04, 3.14e+04]
+saving checkpoint to /tmp/out-p12-rms
+iter 1000: loss 5.0473, time 26021.51ms, mfu 21.19%
+iter 1010: loss 5.0726, time 191.81ms, mfu 21.17%
+iter 1020: loss 4.9674, time 201.78ms, mfu 21.06%
+iter 1030: loss 5.1250, time 192.47ms, mfu 21.06%
+iter 1040: loss 5.0170, time 191.24ms, mfu 21.06%
+iter 1050: loss 5.0530, time 199.17ms, mfu 20.99%
+iter 1060: loss 5.0591, time 192.99ms, mfu 20.98%
+iter 1070: loss 4.9865, time 193.98ms, mfu 20.97%
+iter 1080: loss 5.0861, time 194.60ms, mfu 20.95%
+iter 1090: loss 5.0395, time 188.63ms, mfu 21.00%
+iter 1100: loss 5.0115, time 192.30ms, mfu 21.00%
+iter 1110: loss 4.8884, time 197.96ms, mfu 20.94%
+iter 1120: loss 5.0398, time 193.96ms, mfu 20.93%
+iter 1130: loss 4.9803, time 195.32ms, mfu 20.91%
+iter 1140: loss 5.0022, time 206.27ms, mfu 20.78%
+iter 1150: loss 4.9225, time 186.93ms, mfu 20.86%
+iter 1160: loss 4.9267, time 195.53ms, mfu 20.85%
+iter 1170: loss 4.9638, time 189.95ms, mfu 20.89%
+iter 1180: loss 4.9805, time 196.65ms, mfu 20.86%
+iter 1190: loss 4.9575, time 151.07ms, mfu 21.45%
+iter 1200: loss 4.9004, time 134.43ms, mfu 22.31%
+iter 1210: loss 5.0016, time 138.49ms, mfu 23.00%
+iter 1220: loss 5.0464, time 136.82ms, mfu 23.65%
+iter 1230: loss 4.8550, time 148.55ms, mfu 24.01%
+iter 1240: loss 4.9541, time 136.12ms, mfu 24.58%
+step 1250: train loss 4.9250, val loss 4.9340
+step 1250: bw input_rms 4.8630 (max 6.8644), output_scale 0.4875, resid_mean_sd 0.1967, running_mean_err 0.1056, token_norm_cv in 0.224 out 0.143
+step 1250: cond mlp_in 1.382e+04 [5.31e+04, 5.14e+04, 1.58e+04, 7.26e+03, 4.6e+03, 2.43e+03, 1.92e+04, 1.48e+04, 1.35e+04, 1.39e+04, 1.48e+04, 1.76e+04]
+step 1250: cond attn_in 4.035e+04 [1.11e+03, 6.03e+05, 4.49e+05, 2.03e+05, 1.13e+05, 7.02e+04, 4.04e+04, 1.71e+04, 1.45e+04, 1.41e+04, 1.54e+04, 1.78e+04]
+step 1250: cond resid 7.754e+04 [1.6e+06, 1.55e+06, 4.2e+05, 1.89e+05, 1.04e+05, 5.66e+04, 2.32e+04, 1.87e+04, 1.69e+04, 1.63e+04, 1.7e+04, 2.01e+04]
+saving checkpoint to /tmp/out-p12-rms
+iter 1250: loss 5.0154, time 26696.36ms, mfu 22.14%
+iter 1260: loss 4.9105, time 190.83ms, mfu 22.04%
+iter 1270: loss 4.8685, time 191.16ms, mfu 21.95%
+iter 1280: loss 4.9288, time 191.63ms, mfu 21.87%
+iter 1290: loss 4.9370, time 190.65ms, mfu 21.80%
+iter 1300: loss 4.9814, time 184.92ms, mfu 21.81%
+iter 1310: loss 4.9704, time 191.27ms, mfu 21.74%
+iter 1320: loss 4.9890, time 200.03ms, mfu 21.59%
+iter 1330: loss 4.8032, time 192.49ms, mfu 21.53%
+iter 1340: loss 4.9006, time 198.36ms, mfu 21.41%
+iter 1350: loss 4.8639, time 186.84ms, mfu 21.44%
+iter 1360: loss 4.8553, time 200.45ms, mfu 21.31%
+iter 1370: loss 4.7697, time 203.94ms, mfu 21.16%
+iter 1380: loss 4.8309, time 189.15ms, mfu 21.18%
+iter 1390: loss 4.9162, time 198.58ms, mfu 21.10%
+iter 1400: loss 4.8102, time 195.92ms, mfu 21.05%
+iter 1410: loss 4.7888, time 191.90ms, mfu 21.06%
+iter 1420: loss 4.9098, time 193.78ms, mfu 21.04%
+iter 1430: loss 4.8745, time 150.24ms, mfu 21.62%
+iter 1440: loss 4.8860, time 150.20ms, mfu 22.15%
+iter 1450: loss 4.8001, time 149.85ms, mfu 22.64%
+iter 1460: loss 4.7902, time 143.52ms, mfu 23.19%
+iter 1470: loss 4.8295, time 152.19ms, mfu 23.53%
+iter 1480: loss 4.8648, time 150.10ms, mfu 23.87%
+iter 1490: loss 4.7867, time 149.99ms, mfu 24.18%
+step 1500: train loss 4.8014, val loss 4.8016
+step 1500: bw input_rms 4.7720 (max 6.4076), output_scale 0.5224, resid_mean_sd 0.2156, running_mean_err 0.1127, token_norm_cv in 0.221 out 0.154
+step 1500: cond mlp_in 1.093e+04 [8.58e+04, 4.36e+04, 1.31e+04, 6.32e+03, 4.17e+03, 2.02e+03, 1.31e+04, 9.82e+03, 8.64e+03, 8.89e+03, 9.79e+03, 1.15e+04]
+step 1500: cond attn_in 2.898e+04 [1.12e+03, 5.1e+05, 3.47e+05, 1.51e+05, 8.33e+04, 5.01e+04, 2.76e+04, 1.14e+04, 9e+03, 8.84e+03, 9.68e+03, 1.15e+04]
+step 1500: cond resid 5.822e+04 [1.98e+06, 1.13e+06, 3e+05, 1.43e+05, 8.06e+04, 4.2e+04, 1.68e+04, 1.26e+04, 1.15e+04, 1.13e+04, 1.22e+04, 1.4e+04]
+saving checkpoint to /tmp/out-p12-rms
+iter 1500: loss 4.7648, time 27392.96ms, mfu 21.77%
+iter 1510: loss 4.8011, time 188.63ms, mfu 21.74%
+iter 1520: loss 4.7265, time 198.01ms, mfu 21.61%
+iter 1530: loss 4.8359, time 196.24ms, mfu 21.51%
+iter 1540: loss 4.8860, time 187.78ms, mfu 21.51%
+iter 1550: loss 4.7600, time 191.83ms, mfu 21.47%
+iter 1560: loss 4.7815, time 195.92ms, mfu 21.38%
+iter 1570: loss 4.7334, time 190.16ms, mfu 21.37%
+iter 1580: loss 4.6937, time 189.25ms, mfu 21.37%
+iter 1590: loss 4.7738, time 214.25ms, mfu 21.12%
+iter 1600: loss 4.7879, time 201.89ms, mfu 21.01%
+iter 1610: loss 4.8453, time 192.29ms, mfu 21.01%
+iter 1620: loss 4.7910, time 194.04ms, mfu 20.99%
+iter 1630: loss 4.6904, time 198.52ms, mfu 20.93%
+iter 1640: loss 4.7833, time 194.90ms, mfu 20.91%
+iter 1650: loss 4.7498, time 189.85ms, mfu 20.95%
+iter 1660: loss 4.7761, time 149.27ms, mfu 21.56%
+iter 1670: loss 4.8077, time 135.31ms, mfu 22.40%
+iter 1680: loss 4.8277, time 147.53ms, mfu 22.90%
+iter 1690: loss 4.6850, time 141.74ms, mfu 23.46%
+iter 1700: loss 4.7058, time 144.83ms, mfu 23.90%
+iter 1710: loss 4.6671, time 146.82ms, mfu 24.27%
+iter 1720: loss 4.7343, time 137.48ms, mfu 24.78%
+iter 1730: loss 4.7869, time 136.17ms, mfu 25.27%
+iter 1740: loss 4.7082, time 150.46ms, mfu 25.43%
+step 1750: train loss 4.6795, val loss 4.6836
+step 1750: bw input_rms 4.6167 (max 6.0982), output_scale 0.5194, resid_mean_sd 0.2197, running_mean_err 0.0853, token_norm_cv in 0.212 out 0.153
+step 1750: cond mlp_in 9884 [1.38e+05, 4.5e+04, 1.36e+04, 6.05e+03, 4.15e+03, 1.89e+03, 9.41e+03, 7.5e+03, 7.01e+03, 7e+03, 7.35e+03, 8.51e+03]
+step 1750: cond attn_in 2.419e+04 [1.22e+03, 4.89e+05, 3.2e+05, 1.36e+05, 6.83e+04, 4e+04, 2.17e+04, 8.23e+03, 7.16e+03, 7.14e+03, 7.43e+03, 8.32e+03]
+step 1750: cond resid 5.045e+04 [2.92e+06, 1.01e+06, 2.73e+05, 1.25e+05, 6.57e+04, 3.35e+04, 1.33e+04, 1.07e+04, 1.02e+04, 9.28e+03, 8.86e+03, 1.02e+04]
+saving checkpoint to /tmp/out-p12-rms
+iter 1750: loss 4.6175, time 28241.85ms, mfu 22.90%
+iter 1760: loss 4.6269, time 191.66ms, mfu 22.72%
+iter 1770: loss 4.7346, time 193.11ms, mfu 22.54%
+iter 1780: loss 4.7253, time 189.86ms, mfu 22.42%
+iter 1790: loss 4.6798, time 191.89ms, mfu 22.28%
+iter 1800: loss 4.6750, time 192.30ms, mfu 22.16%
+iter 1810: loss 4.6007, time 201.37ms, mfu 21.95%
+iter 1820: loss 4.6136, time 187.55ms, mfu 21.91%
+iter 1830: loss 4.5736, time 215.95ms, mfu 21.59%
+iter 1840: loss 4.5962, time 187.75ms, mfu 21.59%
+iter 1850: loss 4.5732, time 210.39ms, mfu 21.35%
+iter 1860: loss 4.6144, time 193.89ms, mfu 21.30%
+iter 1870: loss 4.7577, time 196.44ms, mfu 21.23%
+iter 1880: loss 4.4726, time 201.41ms, mfu 21.11%
+iter 1890: loss 4.6032, time 198.40ms, mfu 21.04%
+iter 1900: loss 4.7025, time 148.66ms, mfu 21.65%
+iter 1910: loss 4.6444, time 150.15ms, mfu 22.18%
+iter 1920: loss 4.6423, time 135.17ms, mfu 22.95%
+iter 1930: loss 4.5412, time 149.41ms, mfu 23.36%
+iter 1940: loss 4.6505, time 147.54ms, mfu 23.77%
+iter 1950: loss 4.6141, time 149.73ms, mfu 24.09%
+iter 1960: loss 4.6868, time 151.18ms, mfu 24.36%
+iter 1970: loss 4.7319, time 152.78ms, mfu 24.57%
+iter 1980: loss 4.5371, time 141.31ms, mfu 24.97%
+iter 1990: loss 4.5097, time 146.28ms, mfu 25.24%
+step 2000: train loss 4.5850, val loss 4.5962
+step 2000: bw input_rms 4.4535 (max 5.8123), output_scale 0.5295, resid_mean_sd 0.2248, running_mean_err 0.0756, token_norm_cv in 0.205 out 0.163
+step 2000: cond mlp_in 8961 [2.01e+05, 4.05e+04, 1.28e+04, 5.58e+03, 3.72e+03, 1.79e+03, 8.79e+03, 6.48e+03, 5.49e+03, 5.28e+03, 5.82e+03, 7.23e+03]
+step 2000: cond attn_in 1.99e+04 [1.23e+03, 4.37e+05, 2.82e+05, 1.13e+05, 5.62e+04, 3.23e+04, 1.71e+04, 6.49e+03, 5.45e+03, 5.23e+03, 5.63e+03, 6.95e+03]
+step 2000: cond resid 4.318e+04 [3.46e+06, 8.21e+05, 2.3e+05, 9.89e+04, 5.18e+04, 2.76e+04, 1.15e+04, 9.11e+03, 8.19e+03, 7.52e+03, 7.77e+03, 9.1e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 2000: loss 4.5502, time 29144.17ms, mfu 22.73%
+iter 2010: loss 4.5676, time 191.26ms, mfu 22.57%
+iter 2020: loss 4.5506, time 199.71ms, mfu 22.34%
+iter 2030: loss 4.6115, time 189.91ms, mfu 22.23%
+iter 2040: loss 4.5541, time 192.48ms, mfu 22.11%
+iter 2050: loss 4.6852, time 197.14ms, mfu 21.95%
+iter 2060: loss 4.5850, time 197.97ms, mfu 21.80%
+iter 2070: loss 4.5961, time 192.71ms, mfu 21.71%
+iter 2080: loss 4.6491, time 195.60ms, mfu 21.61%
+iter 2090: loss 4.5086, time 192.26ms, mfu 21.55%
+iter 2100: loss 4.5544, time 193.57ms, mfu 21.49%
+iter 2110: loss 4.4650, time 195.78ms, mfu 21.40%
+iter 2120: loss 4.4893, time 193.83ms, mfu 21.35%
+iter 2130: loss 4.5575, time 146.60ms, mfu 21.97%
+iter 2140: loss 4.6027, time 147.88ms, mfu 22.51%
+iter 2150: loss 4.4203, time 150.85ms, mfu 22.94%
+iter 2160: loss 4.5154, time 137.26ms, mfu 23.59%
+iter 2170: loss 4.5917, time 150.13ms, mfu 23.92%
+iter 2180: loss 4.5366, time 146.31ms, mfu 24.29%
+iter 2190: loss 4.4970, time 147.44ms, mfu 24.61%
+iter 2200: loss 4.5445, time 137.13ms, mfu 25.09%
+iter 2210: loss 4.6024, time 136.20ms, mfu 25.55%
+iter 2220: loss 4.4922, time 144.45ms, mfu 25.80%
+iter 2230: loss 4.5326, time 145.09ms, mfu 26.00%
+iter 2240: loss 4.5743, time 135.65ms, mfu 26.38%
+step 2250: train loss 4.5155, val loss 4.5150
+step 2250: bw input_rms 4.3302 (max 5.5345), output_scale 0.5482, resid_mean_sd 0.2346, running_mean_err 0.0603, token_norm_cv in 0.193 out 0.159
+step 2250: cond mlp_in 7497 [2.05e+05, 3.46e+04, 1.25e+04, 5.51e+03, 3.6e+03, 1.59e+03, 6.54e+03, 4.8e+03, 4.13e+03, 3.89e+03, 4.23e+03, 5.28e+03]
+step 2250: cond attn_in 1.543e+04 [1.27e+03, 3.81e+05, 2.22e+05, 8.88e+04, 4.18e+04, 2.28e+04, 1.26e+04, 4.82e+03, 4.13e+03, 3.85e+03, 4.09e+03, 5.01e+03]
+step 2250: cond resid 3.728e+04 [3.58e+06, 6.21e+05, 1.66e+05, 7.39e+04, 3.82e+04, 2.09e+04, 1.18e+04, 9.45e+03, 8.45e+03, 7.36e+03, 6.77e+03, 7.07e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 2250: loss 4.5586, time 29953.01ms, mfu 23.76%
+iter 2260: loss 4.5333, time 192.57ms, mfu 23.48%
+iter 2270: loss 4.5613, time 192.36ms, mfu 23.24%
+iter 2280: loss 4.5450, time 197.37ms, mfu 22.96%
+iter 2290: loss 4.5468, time 191.38ms, mfu 22.78%
+iter 2300: loss 4.4859, time 199.75ms, mfu 22.52%
+iter 2310: loss 4.5723, time 195.64ms, mfu 22.34%
+iter 2320: loss 4.5410, time 199.52ms, mfu 22.13%
+iter 2330: loss 4.5380, time 202.08ms, mfu 21.92%
+iter 2340: loss 4.4269, time 199.39ms, mfu 21.75%
+iter 2350: loss 4.5888, time 195.73ms, mfu 21.64%
+iter 2360: loss 4.5270, time 193.90ms, mfu 21.56%
+iter 2370: loss 4.6021, time 150.80ms, mfu 22.09%
+iter 2380: loss 4.4401, time 136.02ms, mfu 22.85%
+iter 2390: loss 4.4086, time 147.61ms, mfu 23.31%
+iter 2400: loss 4.4177, time 149.41ms, mfu 23.68%
+iter 2410: loss 4.5107, time 147.94ms, mfu 24.05%
+iter 2420: loss 4.5904, time 146.02ms, mfu 24.41%
+iter 2430: loss 4.4338, time 150.85ms, mfu 24.65%
+iter 2440: loss 4.3742, time 134.63ms, mfu 25.19%
+iter 2450: loss 4.4193, time 151.33ms, mfu 25.34%
+iter 2460: loss 4.4473, time 149.79ms, mfu 25.51%
+iter 2470: loss 4.6198, time 149.49ms, mfu 25.66%
+iter 2480: loss 4.4766, time 148.81ms, mfu 25.81%
+iter 2490: loss 4.4746, time 148.88ms, mfu 25.94%
+step 2500: train loss 4.4509, val loss 4.4531
+step 2500: bw input_rms 4.2006 (max 5.2926), output_scale 0.5486, resid_mean_sd 0.2388, running_mean_err 0.0797, token_norm_cv in 0.193 out 0.169
+step 2500: cond mlp_in 7420 [2.29e+05, 3.57e+04, 1.31e+04, 5.52e+03, 3.7e+03, 1.66e+03, 5.95e+03, 4.35e+03, 3.81e+03, 3.67e+03, 4.06e+03, 5.21e+03]
+step 2500: cond attn_in 1.523e+04 [1.29e+03, 3.97e+05, 2.3e+05, 9.28e+04, 4.2e+04, 2.33e+04, 1.29e+04, 4.48e+03, 3.79e+03, 3.59e+03, 3.84e+03, 4.8e+03]
+step 2500: cond resid 3.529e+04 [4.27e+06, 6.06e+05, 1.75e+05, 7.27e+04, 3.84e+04, 2.13e+04, 9.57e+03, 7.77e+03, 7.06e+03, 6.22e+03, 5.99e+03, 7.08e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 2500: loss 4.4302, time 30793.76ms, mfu 23.36%
+iter 2510: loss 4.4517, time 191.47ms, mfu 23.14%
+iter 2520: loss 4.4314, time 187.94ms, mfu 22.98%
+iter 2530: loss 4.4955, time 198.38ms, mfu 22.72%
+iter 2540: loss 4.6153, time 191.76ms, mfu 22.55%
+iter 2550: loss 4.4203, time 198.76ms, mfu 22.33%
+iter 2560: loss 4.4312, time 199.53ms, mfu 22.12%
+iter 2570: loss 4.4554, time 214.80ms, mfu 21.79%
+iter 2580: loss 4.5837, time 211.59ms, mfu 21.53%
+iter 2590: loss 4.3974, time 203.53ms, mfu 21.36%
+iter 2600: loss 4.3968, time 144.13ms, mfu 22.03%
+iter 2610: loss 4.4561, time 149.92ms, mfu 22.52%
+iter 2620: loss 4.4759, time 146.68ms, mfu 23.03%
+iter 2630: loss 4.4651, time 149.06ms, mfu 23.44%
+iter 2640: loss 4.4585, time 137.17ms, mfu 24.04%
+iter 2650: loss 4.3723, time 150.16ms, mfu 24.33%
+iter 2660: loss 4.3626, time 151.57ms, mfu 24.56%
+iter 2670: loss 4.5047, time 151.55ms, mfu 24.77%
+iter 2680: loss 4.3526, time 144.92ms, mfu 25.09%
+iter 2690: loss 4.4360, time 149.72ms, mfu 25.28%
+iter 2700: loss 4.3906, time 136.58ms, mfu 25.71%
+iter 2710: loss 4.3574, time 145.97ms, mfu 25.91%
+iter 2720: loss 4.3581, time 149.00ms, mfu 26.03%
+iter 2730: loss 4.4530, time 148.57ms, mfu 26.15%
+iter 2740: loss 4.3568, time 142.10ms, mfu 26.38%
+step 2750: train loss 4.3931, val loss 4.4022
+step 2750: bw input_rms 4.0417 (max 5.0608), output_scale 0.5554, resid_mean_sd 0.2424, running_mean_err 0.0472, token_norm_cv in 0.189 out 0.176
+step 2750: cond mlp_in 6790 [2.47e+05, 3.5e+04, 1.26e+04, 5.13e+03, 3.47e+03, 1.55e+03, 5.35e+03, 3.81e+03, 3.22e+03, 3.11e+03, 3.38e+03, 4.63e+03]
+step 2750: cond attn_in 1.34e+04 [1.33e+03, 3.71e+05, 1.99e+05, 8.04e+04, 3.66e+04, 1.99e+04, 1.19e+04, 3.86e+03, 3.16e+03, 3e+03, 3.21e+03, 4.16e+03]
+step 2750: cond resid 3.231e+04 [4.34e+06, 5.27e+05, 1.49e+05, 6.32e+04, 3.32e+04, 1.97e+04, 9.08e+03, 7.59e+03, 6.91e+03, 5.96e+03, 5.31e+03, 6.11e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 2750: loss 4.3065, time 31665.06ms, mfu 23.75%
+iter 2760: loss 4.4856, time 193.47ms, mfu 23.47%
+iter 2770: loss 4.2825, time 196.40ms, mfu 23.18%
+iter 2780: loss 4.4592, time 194.64ms, mfu 22.94%
+iter 2790: loss 4.3124, time 199.37ms, mfu 22.67%
+iter 2800: loss 4.4609, time 197.03ms, mfu 22.46%
+iter 2810: loss 4.3339, time 196.47ms, mfu 22.27%
+iter 2820: loss 4.3506, time 192.57ms, mfu 22.14%
+iter 2830: loss 4.3790, time 149.21ms, mfu 22.64%
+iter 2840: loss 4.4661, time 149.94ms, mfu 23.07%
+iter 2850: loss 4.3912, time 143.08ms, mfu 23.59%
+iter 2860: loss 4.2772, time 138.57ms, mfu 24.15%
+iter 2870: loss 4.2553, time 149.94ms, mfu 24.43%
+iter 2880: loss 4.3979, time 147.95ms, mfu 24.72%
+iter 2890: loss 4.3424, time 148.56ms, mfu 24.97%
+iter 2900: loss 4.4187, time 149.03ms, mfu 25.18%
+iter 2910: loss 4.3054, time 136.96ms, mfu 25.62%
+iter 2920: loss 4.2649, time 150.46ms, mfu 25.74%
+iter 2930: loss 4.3204, time 140.33ms, mfu 26.05%
+iter 2940: loss 4.2880, time 134.87ms, mfu 26.44%
+iter 2950: loss 4.1906, time 149.53ms, mfu 26.50%
+iter 2960: loss 4.3770, time 137.96ms, mfu 26.78%
+iter 2970: loss 4.2863, time 149.22ms, mfu 26.81%
+iter 2980: loss 4.2875, time 147.65ms, mfu 26.87%
+iter 2990: loss 4.3077, time 149.72ms, mfu 26.88%
+step 3000: train loss 4.3292, val loss 4.3421
+step 3000: bw input_rms 3.8736 (max 4.8474), output_scale 0.5596, resid_mean_sd 0.2446, running_mean_err 0.0392, token_norm_cv in 0.186 out 0.175
+step 3000: cond mlp_in 6640 [2.51e+05, 3.3e+04, 1.25e+04, 5.09e+03, 3.47e+03, 1.51e+03, 5.09e+03, 3.8e+03, 3.25e+03, 3.06e+03, 3.21e+03, 4.29e+03]
+step 3000: cond attn_in 1.226e+04 [1.39e+03, 3.41e+05, 1.78e+05, 6.88e+04, 3.03e+04, 1.66e+04, 9.95e+03, 3.73e+03, 3.14e+03, 2.94e+03, 3.01e+03, 3.84e+03]
+step 3000: cond resid 2.953e+04 [4.51e+06, 4.68e+05, 1.29e+05, 5.25e+04, 2.79e+04, 1.69e+04, 8.25e+03, 7.04e+03, 6.52e+03, 5.73e+03, 5.16e+03, 5.82e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 3000: loss 4.2911, time 32459.85ms, mfu 24.21%
+iter 3010: loss 4.3064, time 189.85ms, mfu 23.92%
+iter 3020: loss 4.3272, time 204.16ms, mfu 23.51%
+iter 3030: loss 4.3753, time 193.13ms, mfu 23.25%
+iter 3040: loss 4.3155, time 212.17ms, mfu 22.83%
+iter 3050: loss 4.2658, time 194.89ms, mfu 22.62%
+iter 3060: loss 4.3305, time 208.24ms, mfu 22.30%
+iter 3070: loss 4.3124, time 145.44ms, mfu 22.85%
+iter 3080: loss 4.2569, time 147.27ms, mfu 23.31%
+iter 3090: loss 4.3413, time 136.48ms, mfu 23.94%
+iter 3100: loss 4.2266, time 132.83ms, mfu 24.59%
+iter 3110: loss 4.3512, time 148.90ms, mfu 24.85%
+iter 3120: loss 4.2171, time 149.82ms, mfu 25.06%
+iter 3130: loss 4.2563, time 146.62ms, mfu 25.31%
+iter 3140: loss 4.3576, time 143.93ms, mfu 25.59%
+iter 3150: loss 4.2448, time 149.78ms, mfu 25.73%
+iter 3160: loss 4.3421, time 147.10ms, mfu 25.91%
+iter 3170: loss 4.3592, time 152.40ms, mfu 25.97%
+iter 3180: loss 4.2867, time 149.38ms, mfu 26.08%
+iter 3190: loss 4.2862, time 153.05ms, mfu 26.11%
+iter 3200: loss 4.2891, time 149.68ms, mfu 26.20%
+iter 3210: loss 4.3492, time 149.30ms, mfu 26.29%
+iter 3220: loss 4.3098, time 148.67ms, mfu 26.38%
+iter 3230: loss 4.3405, time 144.45ms, mfu 26.54%
+iter 3240: loss 4.2731, time 133.61ms, mfu 26.91%
+step 3250: train loss 4.3023, val loss 4.3057
+step 3250: bw input_rms 3.7740 (max 4.6683), output_scale 0.5759, resid_mean_sd 0.2488, running_mean_err 0.0496, token_norm_cv in 0.183 out 0.175
+step 3250: cond mlp_in 5940 [2.64e+05, 3.04e+04, 1.16e+04, 4.63e+03, 3.22e+03, 1.39e+03, 4.51e+03, 3.16e+03, 2.58e+03, 2.48e+03, 2.78e+03, 3.96e+03]
+step 3250: cond attn_in 1.101e+04 [1.43e+03, 3.23e+05, 1.62e+05, 6.3e+04, 2.74e+04, 1.54e+04, 9.28e+03, 3.17e+03, 2.59e+03, 2.33e+03, 2.59e+03, 3.47e+03]
+step 3250: cond resid 2.61e+04 [4.35e+06, 4.09e+05, 1.12e+05, 4.71e+04, 2.56e+04, 1.58e+04, 7.41e+03, 6.06e+03, 5.42e+03, 4.72e+03, 4.31e+03, 5.29e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 3250: loss 4.2865, time 33294.70ms, mfu 24.23%
+iter 3260: loss 4.3421, time 198.26ms, mfu 23.85%
+iter 3270: loss 4.3028, time 189.91ms, mfu 23.59%
+iter 3280: loss 4.3285, time 194.42ms, mfu 23.31%
+iter 3290: loss 4.3124, time 193.32ms, mfu 23.07%
+iter 3300: loss 4.3336, time 148.89ms, mfu 23.48%
+iter 3310: loss 4.3216, time 148.05ms, mfu 23.86%
+iter 3320: loss 4.2966, time 147.93ms, mfu 24.21%
+iter 3330: loss 4.2787, time 137.99ms, mfu 24.72%
+iter 3340: loss 4.4720, time 148.47ms, mfu 24.97%
+iter 3350: loss 4.2545, time 146.12ms, mfu 25.24%
+iter 3360: loss 4.3219, time 149.91ms, mfu 25.41%
+iter 3370: loss 4.3461, time 150.89ms, mfu 25.55%
+iter 3380: loss 4.2373, time 142.48ms, mfu 25.83%
+iter 3390: loss 4.2350, time 149.49ms, mfu 25.95%
+iter 3400: loss 4.3077, time 149.02ms, mfu 26.07%
+iter 3410: loss 4.3597, time 133.22ms, mfu 26.50%
+iter 3420: loss 4.2953, time 136.33ms, mfu 26.82%
+iter 3430: loss 4.2790, time 150.56ms, mfu 26.82%
+iter 3440: loss 4.1870, time 134.38ms, mfu 27.15%
+iter 3450: loss 4.1910, time 149.05ms, mfu 27.14%
+iter 3460: loss 4.2597, time 147.18ms, mfu 27.18%
+iter 3470: loss 4.2839, time 148.12ms, mfu 27.19%
+iter 3480: loss 4.1354, time 147.41ms, mfu 27.21%
+iter 3490: loss 4.1837, time 134.85ms, mfu 27.49%
+step 3500: train loss 4.2462, val loss 4.2689
+step 3500: bw input_rms 3.6171 (max 4.4738), output_scale 0.5715, resid_mean_sd 0.2495, running_mean_err 0.0423, token_norm_cv in 0.181 out 0.172
+step 3500: cond mlp_in 7123 [2.87e+05, 3.75e+04, 1.49e+04, 6.28e+03, 4.87e+03, 2.21e+03, 4.81e+03, 3.52e+03, 2.9e+03, 2.87e+03, 3e+03, 3.71e+03]
+step 3500: cond attn_in 1.079e+04 [1.42e+03, 3e+05, 1.51e+05, 5.82e+04, 2.53e+04, 1.35e+04, 8.51e+03, 3.35e+03, 2.82e+03, 2.61e+03, 2.8e+03, 3.32e+03]
+step 3500: cond resid 2.662e+04 [3.94e+06, 3.65e+05, 1.02e+05, 4.28e+04, 2.34e+04, 1.47e+04, 8.18e+03, 7.05e+03, 6.37e+03, 5.62e+03, 5.12e+03, 5.52e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 3500: loss 4.2347, time 34099.47ms, mfu 24.75%
+iter 3510: loss 4.2879, time 189.56ms, mfu 24.41%
+iter 3520: loss 4.3021, time 193.29ms, mfu 24.06%
+iter 3530: loss 4.2102, time 150.02ms, mfu 24.35%
+iter 3540: loss 4.1449, time 148.01ms, mfu 24.65%
+iter 3550: loss 4.2844, time 148.75ms, mfu 24.90%
+iter 3560: loss 4.1824, time 147.50ms, mfu 25.15%
+iter 3570: loss 4.1912, time 151.57ms, mfu 25.30%
+iter 3580: loss 4.4395, time 150.99ms, mfu 25.45%
+iter 3590: loss 4.2366, time 145.81ms, mfu 25.68%
+iter 3600: loss 4.2691, time 136.97ms, mfu 26.06%
+iter 3610: loss 4.3056, time 147.06ms, mfu 26.20%
+iter 3620: loss 4.2608, time 146.27ms, mfu 26.35%
+iter 3630: loss 4.2255, time 150.12ms, mfu 26.41%
+iter 3640: loss 4.2687, time 143.38ms, mfu 26.59%
+iter 3650: loss 4.2208, time 149.63ms, mfu 26.63%
+iter 3660: loss 4.1802, time 148.40ms, mfu 26.69%
+iter 3670: loss 4.1240, time 147.19ms, mfu 26.77%
+iter 3680: loss 4.2635, time 134.65ms, mfu 27.09%
+iter 3690: loss 4.1431, time 149.27ms, mfu 27.09%
+iter 3700: loss 4.2382, time 145.75ms, mfu 27.16%
+iter 3710: loss 4.2510, time 152.59ms, mfu 27.09%
+iter 3720: loss 4.3803, time 139.09ms, mfu 27.29%
+iter 3730: loss 4.1867, time 149.71ms, mfu 27.26%
+iter 3740: loss 4.2534, time 149.88ms, mfu 27.23%
+step 3750: train loss 4.2148, val loss 4.2372
+step 3750: bw input_rms 3.4998 (max 4.3156), output_scale 0.5761, resid_mean_sd 0.2503, running_mean_err 0.0513, token_norm_cv in 0.184 out 0.175
+step 3750: cond mlp_in 5324 [2.51e+05, 2.99e+04, 1.19e+04, 4.59e+03, 3.1e+03, 1.36e+03, 3.68e+03, 2.63e+03, 2.18e+03, 2.07e+03, 2.28e+03, 3e+03]
+step 3750: cond attn_in 9714 [1.38e+03, 3.1e+05, 1.5e+05, 5.74e+04, 2.47e+04, 1.38e+04, 8.52e+03, 2.64e+03, 2.19e+03, 2e+03, 2.16e+03, 2.64e+03]
+step 3750: cond resid 2.471e+04 [4.26e+06, 3.71e+05, 1.02e+05, 4.14e+04, 2.3e+04, 1.47e+04, 7.5e+03, 6.27e+03, 5.53e+03, 4.76e+03, 4.21e+03, 4.38e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 3750: loss 4.1587, time 35068.45ms, mfu 24.52%
+iter 3760: loss 4.1451, time 177.72ms, mfu 24.34%
+iter 3770: loss 4.2143, time 150.53ms, mfu 24.59%
+iter 3780: loss 4.1821, time 146.86ms, mfu 24.89%
+iter 3790: loss 4.0956, time 132.21ms, mfu 25.46%
+iter 3800: loss 4.1852, time 148.07ms, mfu 25.64%
+iter 3810: loss 4.1661, time 135.30ms, mfu 26.07%
+iter 3820: loss 4.1481, time 149.24ms, mfu 26.17%
+iter 3830: loss 4.2198, time 149.42ms, mfu 26.26%
+iter 3840: loss 4.1763, time 148.63ms, mfu 26.35%
+iter 3850: loss 4.1554, time 151.09ms, mfu 26.39%
+iter 3860: loss 4.1881, time 148.41ms, mfu 26.48%
+iter 3870: loss 4.2965, time 146.70ms, mfu 26.59%
+iter 3880: loss 4.2030, time 149.54ms, mfu 26.63%
+iter 3890: loss 4.2482, time 143.89ms, mfu 26.78%
+iter 3900: loss 4.2243, time 147.52ms, mfu 26.84%
+iter 3910: loss 4.3480, time 149.48ms, mfu 26.86%
+iter 3920: loss 4.1666, time 151.33ms, mfu 26.85%
+iter 3930: loss 4.2863, time 152.56ms, mfu 26.81%
+iter 3940: loss 4.1217, time 149.00ms, mfu 26.84%
+iter 3950: loss 4.1212, time 148.74ms, mfu 26.88%
+iter 3960: loss 4.2740, time 152.21ms, mfu 26.85%
+iter 3970: loss 4.0929, time 151.07ms, mfu 26.84%
+iter 3980: loss 4.2440, time 147.83ms, mfu 26.89%
+iter 3990: loss 4.1713, time 137.13ms, mfu 27.15%
+step 4000: train loss 4.1902, val loss 4.1979
+step 4000: bw input_rms 3.3569 (max 4.1037), output_scale 0.5790, resid_mean_sd 0.2529, running_mean_err 0.0471, token_norm_cv in 0.182 out 0.173
+step 4000: cond mlp_in 5224 [2.48e+05, 2.85e+04, 1.16e+04, 4.46e+03, 2.9e+03, 1.32e+03, 3.62e+03, 2.59e+03, 2.09e+03, 2.01e+03, 2.31e+03, 3.26e+03]
+step 4000: cond attn_in 9019 [1.35e+03, 2.78e+05, 1.38e+05, 5.23e+04, 2.14e+04, 1.18e+04, 7.28e+03, 2.48e+03, 2.04e+03, 1.89e+03, 2.13e+03, 2.85e+03]
+step 4000: cond resid 2.425e+04 [3.86e+06, 3.29e+05, 9.22e+04, 3.67e+04, 1.94e+04, 1.26e+04, 8.51e+03, 6.91e+03, 6.15e+03, 5.21e+03, 4.54e+03, 4.6e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 4000: loss 4.1744, time 36803.10ms, mfu 24.44%
+iter 4010: loss 4.2977, time 151.27ms, mfu 24.67%
+iter 4020: loss 4.0857, time 132.38ms, mfu 25.26%
+iter 4030: loss 4.2338, time 148.50ms, mfu 25.46%
+iter 4040: loss 4.2334, time 146.67ms, mfu 25.67%
+iter 4050: loss 4.1890, time 148.69ms, mfu 25.82%
+iter 4060: loss 4.2060, time 146.31ms, mfu 26.00%
+iter 4070: loss 4.2016, time 148.41ms, mfu 26.12%
+iter 4080: loss 4.1528, time 145.15ms, mfu 26.30%
+iter 4090: loss 4.1904, time 151.14ms, mfu 26.34%
+iter 4100: loss 4.1600, time 134.73ms, mfu 26.71%
+iter 4110: loss 4.1182, time 151.46ms, mfu 26.71%
+iter 4120: loss 4.1159, time 137.08ms, mfu 26.99%
+iter 4130: loss 4.1866, time 146.22ms, mfu 27.05%
+iter 4140: loss 4.1742, time 150.31ms, mfu 27.04%
+iter 4150: loss 4.1731, time 144.02ms, mfu 27.14%
+iter 4160: loss 4.2348, time 132.09ms, mfu 27.49%
+iter 4170: loss 4.1838, time 150.30ms, mfu 27.43%
+iter 4180: loss 4.2260, time 150.35ms, mfu 27.37%
+iter 4190: loss 4.2045, time 135.42ms, mfu 27.62%
+iter 4200: loss 4.1987, time 133.54ms, mfu 27.89%
+iter 4210: loss 4.0351, time 97.09ms, mfu 29.26%
+iter 4220: loss 4.1348, time 99.62ms, mfu 30.40%
+iter 4230: loss 4.1576, time 199.14ms, mfu 29.39%
+iter 4240: loss 4.2031, time 187.31ms, mfu 28.61%
+step 4250: train loss 4.1639, val loss 4.1717
+step 4250: bw input_rms 3.2602 (max 3.9892), output_scale 0.5790, resid_mean_sd 0.2510, running_mean_err 0.0336, token_norm_cv in 0.181 out 0.174
+step 4250: cond mlp_in 5206 [2.42e+05, 3.17e+04, 1.19e+04, 4.67e+03, 2.99e+03, 1.32e+03, 3.62e+03, 2.51e+03, 2.09e+03, 1.94e+03, 2.17e+03, 2.94e+03]
+step 4250: cond attn_in 8974 [1.45e+03, 2.91e+05, 1.4e+05, 5.16e+04, 2.15e+04, 1.16e+04, 7.35e+03, 2.46e+03, 2.04e+03, 1.85e+03, 2e+03, 2.6e+03]
+step 4250: cond resid 2.347e+04 [4.17e+06, 3.32e+05, 9.27e+04, 3.75e+04, 1.97e+04, 1.3e+04, 7.63e+03, 6.42e+03, 5.65e+03, 4.73e+03, 4.14e+03, 4.19e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 4250: loss 4.1986, time 35818.93ms, mfu 25.76%
+iter 4260: loss 4.1373, time 152.18ms, mfu 25.84%
+iter 4270: loss 4.0992, time 150.31ms, mfu 25.94%
+iter 4280: loss 4.2819, time 149.23ms, mfu 26.06%
+iter 4290: loss 4.1445, time 150.34ms, mfu 26.14%
+iter 4300: loss 4.1566, time 148.03ms, mfu 26.26%
+iter 4310: loss 4.1899, time 135.28ms, mfu 26.62%
+iter 4320: loss 4.2657, time 149.06ms, mfu 26.67%
+iter 4330: loss 4.1381, time 148.03ms, mfu 26.74%
+iter 4340: loss 4.1805, time 139.12ms, mfu 26.97%
+iter 4350: loss 4.0607, time 149.76ms, mfu 26.97%
+iter 4360: loss 4.0921, time 148.28ms, mfu 27.00%
+iter 4370: loss 4.1051, time 151.99ms, mfu 26.96%
+iter 4380: loss 4.1051, time 134.94ms, mfu 27.26%
+iter 4390: loss 4.1434, time 150.61ms, mfu 27.22%
+iter 4400: loss 4.1849, time 150.89ms, mfu 27.18%
+iter 4410: loss 4.1100, time 145.07ms, mfu 27.25%
+iter 4420: loss 4.0430, time 98.95ms, mfu 28.61%
+iter 4430: loss 4.2544, time 98.66ms, mfu 29.84%
+iter 4440: loss 4.1623, time 193.52ms, mfu 28.95%
+iter 4450: loss 4.1357, time 188.61ms, mfu 28.20%
+iter 4460: loss 4.1336, time 187.91ms, mfu 27.53%
+iter 4470: loss 4.2405, time 193.25ms, mfu 26.87%
+iter 4480: loss 4.1032, time 192.12ms, mfu 26.29%
+iter 4490: loss 4.0661, time 207.81ms, mfu 25.60%
+step 4500: train loss 4.1389, val loss 4.1509
+step 4500: bw input_rms 3.1741 (max 3.8218), output_scale 0.5956, resid_mean_sd 0.2568, running_mean_err 0.0763, token_norm_cv in 0.182 out 0.185
+step 4500: cond mlp_in 4740 [2.35e+05, 2.98e+04, 1.19e+04, 4.57e+03, 2.94e+03, 1.3e+03, 3.19e+03, 2.2e+03, 1.82e+03, 1.69e+03, 1.81e+03, 2.25e+03]
+step 4500: cond attn_in 8072 [1.41e+03, 2.79e+05, 1.29e+05, 4.84e+04, 1.96e+04, 1.05e+04, 6.7e+03, 2.2e+03, 1.81e+03, 1.63e+03, 1.74e+03, 1.99e+03]
+step 4500: cond resid 2.206e+04 [3.84e+06, 3.18e+05, 8.54e+04, 3.4e+04, 1.8e+04, 1.22e+04, 7.61e+03, 6.2e+03, 5.49e+03, 4.58e+03, 3.92e+03, 3.67e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 4500: loss 4.1551, time 33829.71ms, mfu 23.05%
+iter 4510: loss 4.0438, time 131.91ms, mfu 23.81%
+iter 4520: loss 4.0912, time 146.71ms, mfu 24.19%
+iter 4530: loss 4.1274, time 148.23ms, mfu 24.50%
+iter 4540: loss 4.1379, time 136.14ms, mfu 25.02%
+iter 4550: loss 4.0649, time 147.59ms, mfu 25.25%
+iter 4560: loss 4.2188, time 139.34ms, mfu 25.63%
+iter 4570: loss 4.1845, time 148.91ms, mfu 25.78%
+iter 4580: loss 4.0601, time 147.79ms, mfu 25.94%
+iter 4590: loss 4.1233, time 150.49ms, mfu 26.03%
+iter 4600: loss 4.1834, time 149.83ms, mfu 26.13%
+iter 4610: loss 4.0911, time 136.92ms, mfu 26.47%
+iter 4620: loss 4.0487, time 148.29ms, mfu 26.55%
+iter 4630: loss 4.1016, time 136.87ms, mfu 26.85%
+iter 4640: loss 4.1649, time 102.35ms, mfu 28.11%
+iter 4650: loss 4.1859, time 191.69ms, mfu 27.41%
+iter 4660: loss 4.1196, time 187.70ms, mfu 26.82%
+iter 4670: loss 4.2192, time 193.26ms, mfu 26.23%
+iter 4680: loss 4.1264, time 199.60ms, mfu 25.63%
+iter 4690: loss 4.0484, time 194.33ms, mfu 25.15%
+iter 4700: loss 4.1858, time 197.55ms, mfu 24.68%
+iter 4710: loss 4.0952, time 193.11ms, mfu 24.31%
+iter 4720: loss 4.1804, time 201.51ms, mfu 23.88%
+iter 4730: loss 4.1047, time 192.92ms, mfu 23.59%
+iter 4740: loss 4.1734, time 200.14ms, mfu 23.25%
+step 4750: train loss 4.1186, val loss 4.1374
+step 4750: bw input_rms 3.0939 (max 3.7380), output_scale 0.5786, resid_mean_sd 0.2553, running_mean_err 0.0392, token_norm_cv in 0.181 out 0.173
+step 4750: cond mlp_in 4860 [2.47e+05, 2.96e+04, 1.2e+04, 4.61e+03, 2.99e+03, 1.34e+03, 3.29e+03, 2.25e+03, 1.89e+03, 1.74e+03, 1.86e+03, 2.35e+03]
+step 4750: cond attn_in 8184 [1.43e+03, 2.82e+05, 1.27e+05, 4.8e+04, 1.96e+04, 1.04e+04, 6.84e+03, 2.29e+03, 1.85e+03, 1.68e+03, 1.76e+03, 2.09e+03]
+step 4750: cond resid 2.295e+04 [3.87e+06, 3.17e+05, 8.53e+04, 3.38e+04, 1.79e+04, 1.22e+04, 8.25e+03, 6.8e+03, 5.95e+03, 4.98e+03, 4.2e+03, 3.95e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 4750: loss 4.1041, time 31918.50ms, mfu 20.94%
+iter 4760: loss 4.1757, time 139.55ms, mfu 21.74%
+iter 4770: loss 4.0498, time 139.37ms, mfu 22.47%
+iter 4780: loss 4.1570, time 143.75ms, mfu 23.03%
+iter 4790: loss 4.1775, time 149.43ms, mfu 23.44%
+iter 4800: loss 3.9096, time 144.15ms, mfu 23.90%
+iter 4810: loss 4.1400, time 139.25ms, mfu 24.41%
+iter 4820: loss 4.1679, time 148.22ms, mfu 24.70%
+iter 4830: loss 4.1281, time 146.46ms, mfu 24.99%
+iter 4840: loss 4.1338, time 132.06ms, mfu 25.55%
+iter 4850: loss 4.0132, time 101.23ms, mfu 26.99%
+iter 4860: loss 4.0969, time 98.79ms, mfu 28.38%
+iter 4870: loss 4.1108, time 99.96ms, mfu 29.59%
+iter 4880: loss 4.1310, time 101.78ms, mfu 30.60%
+iter 4890: loss 4.2338, time 99.81ms, mfu 31.59%
+iter 4900: loss 4.1459, time 101.15ms, mfu 32.43%
+iter 4910: loss 4.2304, time 100.97ms, mfu 33.19%
+iter 4920: loss 4.2012, time 100.42ms, mfu 33.90%
+iter 4930: loss 4.1593, time 99.45ms, mfu 34.57%
+iter 4940: loss 4.2068, time 99.56ms, mfu 35.18%
+iter 4950: loss 4.0363, time 99.70ms, mfu 35.72%
+iter 4960: loss 4.1622, time 99.75ms, mfu 36.20%
+iter 4970: loss 4.2063, time 102.04ms, mfu 36.54%
+iter 4980: loss 4.1327, time 100.90ms, mfu 36.89%
+iter 4990: loss 4.0777, time 99.44ms, mfu 37.27%
+step 5000: train loss 4.1208, val loss 4.1250
+step 5000: bw input_rms 3.0504 (max 3.7048), output_scale 0.5907, resid_mean_sd 0.2538, running_mean_err 0.0404, token_norm_cv in 0.179 out 0.175
+step 5000: cond mlp_in 4558 [2.3e+05, 2.8e+04, 1.19e+04, 4.25e+03, 2.77e+03, 1.25e+03, 3.04e+03, 2.13e+03, 1.74e+03, 1.57e+03, 1.69e+03, 2.37e+03]
+step 5000: cond attn_in 7734 [1.43e+03, 2.66e+05, 1.21e+05, 4.55e+04, 1.84e+04, 9.88e+03, 6.39e+03, 2.12e+03, 1.73e+03, 1.53e+03, 1.57e+03, 2.13e+03]
+step 5000: cond resid 2.177e+04 [3.71e+06, 2.89e+05, 7.81e+04, 3.12e+04, 1.68e+04, 1.14e+04, 8e+03, 6.61e+03, 5.83e+03, 4.83e+03, 4.08e+03, 3.72e+03]
+saving checkpoint to /tmp/out-p12-rms
+iter 5000: loss 4.1132, time 15176.81ms, mfu 33.57%

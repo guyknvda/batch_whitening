@@ -1,0 +1,4 @@
+# nanoGPT 6x384 on OpenWebText (GPT-2 BPE), <1% of an epoch: no overfitting. Pilot, seed 1337
+o-ln-lr1e-3 --normalization_type=layer_norm --learning_rate=1e-3 --dataset=openwebtext --data_root=/home/hsivan/.cache --wandb_log=False
+o-ln-lr1.5e-3 --normalization_type=layer_norm --learning_rate=1.5e-3 --dataset=openwebtext --data_root=/home/hsivan/.cache --wandb_log=False
+o-bw-lr1.5e-3 --normalization_type=full_bw --bw_renorm=True --bw_renorm_stats=batch --bw_group_size=384 --batch_center_mode=running_mean --bw_momentum=0.7 --bw_warmup=none --learning_rate=1.5e-3 --bw_fix_factor=0.8 --bw_fast=True --bw_side_stream=True --bw_whiten=ns_chol --bw_ns_iters=10 --wandb_log=False --dataset=openwebtext --data_root=/home/hsivan/.cache --wandb_log=False

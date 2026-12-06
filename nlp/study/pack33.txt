@@ -1,0 +1,2 @@
+j-d-ln-lr2e-3-s1 --normalization_type=layer_norm --dropout=0.2 --attn_dropout=0.2 --mlp_dropout=0.2 --resid_dropout=0.2 --learning_rate=2e-3 --seed=1 --wandb_log=False
+j-d-ln-lr2e-3-s2 --normalization_type=layer_norm --dropout=0.2 --attn_dropout=0.2 --mlp_dropout=0.2 --resid_dropout=0.2 --learning_rate=2e-3 --seed=2 --wandb_log=False

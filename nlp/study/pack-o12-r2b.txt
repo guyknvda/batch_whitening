@@ -1,0 +1,2 @@
+# 12x768 OWT: LayerNorm lr 6e-4 seed 2
+o12-ln-lr6e-4-s2 --normalization_type=layer_norm --learning_rate=6e-4 --n_layer=12 --n_head=12 --n_embd=768 --wandb_log=False --dataset=openwebtext --data_root=/home/hsivan/.cache --seed=2

@@ -1,0 +1,6 @@
+# enwik8 pilot (byte-level, 90M train, 0.9 epoch in 5000 steps): LN lr sweep; BW shakespeare recipe (mom 0.7, ff 0.8) and GPT-2 recipe (mom 0.3, ff 0.4)
+w8-ln-lr1e-3 --normalization_type=layer_norm --learning_rate=1e-3 --dataset=enwik8 --data_root=/home/hsivan/.cache --wandb_log=False
+w8-ln-lr1.5e-3 --normalization_type=layer_norm --learning_rate=1.5e-3 --dataset=enwik8 --data_root=/home/hsivan/.cache --wandb_log=False
+w8-ln-lr2e-3 --normalization_type=layer_norm --learning_rate=2e-3 --dataset=enwik8 --data_root=/home/hsivan/.cache --wandb_log=False
+w8-bw --normalization_type=full_bw --bw_renorm=True --bw_renorm_stats=batch --bw_group_size=384 --batch_center_mode=running_mean --bw_warmup=none --learning_rate=1.5e-3 --bw_fast=True --bw_side_stream=True --bw_whiten=ns_chol --bw_ns_iters=10 --bw_momentum=0.7 --bw_fix_factor=0.8 --dataset=enwik8 --data_root=/home/hsivan/.cache --wandb_log=False
+w8-bw-g2r --normalization_type=full_bw --bw_renorm=True --bw_renorm_stats=batch --bw_group_size=384 --batch_center_mode=running_mean --bw_warmup=none --learning_rate=1.5e-3 --bw_fast=True --bw_side_stream=True --bw_whiten=ns_chol --bw_ns_iters=10 --bw_momentum=0.3 --bw_fix_factor=0.4 --dataset=enwik8 --data_root=/home/hsivan/.cache --wandb_log=False

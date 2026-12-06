@@ -48,6 +48,8 @@
   .leak ol, .leak ul { margin: 6px 0; padding-left: 22px; } .leak li { margin: 4px 0; }
   .leak table { background: #fff; }
 </style>
+<script>window.MathJax = { tex: { inlineMath: [["$", "$"]] } };</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <style>.figcap { color: var(--muted); font-style: italic; font-size: 12.5px; margin: 6px 0 18px 28px; }</style>
 </head>
 <body>
@@ -66,6 +68,7 @@ All BW runs use the causal fix (<code>bw_renorm=True</code>, shared statistics).
   <li><b>Cost:</b> 1.13&times; per iteration (15.7 against 13.9 ms, down from 27.7 with exact speedups). With the same hyperparameters for both, BW reaches LayerNorm's final loss in 10&ndash;13% fewer steps, so in wall-clock time it is about even (&minus;2% to +1%).
   Whitening with <b>ns_chol</b> (Newton&ndash;Schulz forward, Cholesky backward) needs fewer steps at the same cost: &minus;4.7% wall-clock time against +0.1% for Cholesky (3 seeds each), see <a href="bw_ns_chol.html">bw_ns_chol.html</a>.</li>
   <li><b>GPT-2 (124M, 5000 steps):</b> BW is ahead at every step but only by 0.03&ndash;0.04 train loss (about 7% fewer steps), at both lr 6e-4 and 1.2e-3; at 1.14&times; per iteration it does not yet win in wall-clock time.</li>
+  <li><b>OpenWebText, 12&times;768 (no overfitting):</b> with fix factor 0.95, BW lowers final train and validation loss by about 0.035 at LayerNorm's best learning rate (3 seeds each), needs about 13% fewer steps, and wins about 7% in wall-clock time (1.07&times; per iteration). It also keeps training at lr 2e-3, where LayerNorm breaks. <a href="#owt">Section below</a>.</li>
   <li><b>Dropped:</b> <code>calibrated</code> (ties LayerNorm at 2.5&ndash;7&times; the cost), warmup, gradient boost (diverges above 1), BW on the attention input, BW without the following LayerNorm.</li>
 </ul>
 <p>Commands: <code>--normalization_type=full_bw --bw_renorm=True --bw_renorm_stats=batch --batch_center_mode=running_mean --bw_group_size=384 --bw_warmup=none --bw_momentum=0.7 --bw_fix_factor=0.8 --learning_rate=1.5e-3</code>
@@ -291,7 +294,75 @@ BW (best) reaches LayerNorm's final train loss (0.084) at step 4408, 12% fewer s
 <ul class="summary">
   <li><b>BW conditions the MLP input much better early on:</b> 10&ndash;30&times; better than LayerNorm at step 250 and 4&ndash;14&times; at step 1000 (layers 1&ndash;5). By step 5000 LayerNorm has caught up, and the best recipe, with its higher learning rate, ends <i>worse</i> conditioned than LayerNorm while training best.</li>
   <li><b>Layer 0 stays very ill-conditioned</b> (10<sup>3</sup>&ndash;10<sup>6</sup>) in every model: its input is the token plus position embedding of a 65-symbol vocabulary, and the whitening shrinkage (<code>fix_factor</code>) caps how much BW can lift its smallest directions.</li>
-  <li><b>As a predictor it works early and within one knob.</b> Across 80 runs, the rank correlation between MLP-input condition number and mean train loss is +0.74 at step 250 and -0.01 at step 5000, matching a gain that comes from early training. Within group size and <code>fix_factor</code>, worse conditioning means worse loss (group 128: about 10<sup>5</sup> at step 250, the worst completed BW run). Across modes and learning rates it misleads: <code>leave_one_out</code> conditions best and trains worse than <code>running_mean</code>.</li>
+  <li><b>As a predictor it works early and within one knob.</b> Across 142 runs, the rank correlation between MLP-input condition number and mean train loss is +0.77 at step 250 and +0.42 at step 5000, matching a gain that comes from early training. Within group size and <code>fix_factor</code>, worse conditioning means worse loss (group 128: about 10<sup>5</sup> at step 250, the worst completed BW run). Across modes and learning rates it misleads: <code>leave_one_out</code> conditions best and trains worse than <code>running_mean</code>.</li>
+</ul>
+
+<h2>Block size and covariance estimation error: does the paper's rule hold?</h2>
+<p>The paper chooses the block size from an error budget: the absolute Frobenius error of a block's covariance estimate, $e_c \sim \sqrt{c^2/(2V_{\text{eff}})}$,
+must stay below $e_{\max}$, giving $c = e_{\max}\sqrt{2V/\alpha}$, with off-diagonal shrinkage ff close to 1. For nanoGPT ($V = 64 \times 256$ tokens, $\alpha = 0.7$)
+that is $c \approx 22$ for $e_{\max} = 0.1$ and $c \approx 43$ for $e_{\max} = 0.2$. The best recipe uses the opposite: one block of 384 and ff 0.8 (0.4 with dropout).</p>
+<h3>Training with small blocks and ff near 1</h3>
+<table>
+<tr><th>BW whitening blocks (ns_chol, lr 1.5e-3, momentum 0.7, seed 1337)</th><th class="num">Train loss, step 500</th><th class="num">step 1000</th><th class="num">step 1750</th><th class="num">step 5000</th><th></th></tr>
+<tr><td>LayerNorm</td><td class=num>1.379</td><td class=num>1.115</td><td class=num>0.590</td><td class=num>0.083</td><td></td></tr>
+<tr><td><b>One group of 384, ff 0.8 (recipe, 3 seeds)</b></td><td class=num>1.281</td><td class=num>0.964</td><td class=num>0.363</td><td class=num>0.074</td><td></td></tr>
+<tr><td>Blocks of 64, ff 0.9</td><td class=num>1.354</td><td class=num>1.145</td><td class=num>0.752</td><td class=num>0.085</td><td></td></tr>
+<tr><td>Blocks of 64, ff 1.0</td><td class=num>1.357</td><td class=num>1.165</td><td class=num>0.836</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 32, ff 0.8</td><td class=num>1.413</td><td class=num>1.200</td><td class=num>0.852</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 32, ff 0.9</td><td class=num>1.409</td><td class=num>1.194</td><td class=num>0.839</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 32, ff 0.95</td><td class=num>1.403</td><td class=num>1.198</td><td class=num>0.871</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 32, ff 1.0</td><td class=num>1.421</td><td class=num>1.220</td><td class=num>0.932</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 16, ff 0.9</td><td class=num>1.431</td><td class=num>1.204</td><td class=num>0.848</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+<tr><td>Blocks of 16, ff 1.0</td><td class=num>1.426</td><td class=num>1.204</td><td class=num>0.857</td><td class=num>&ndash;</td><td>stopped at 1750</td></tr>
+</table>
+<p class="cap">Runs stop once they are 50% worse than LayerNorm at the same step. Every block size the rule allows is worse than one block of 384 and, from step 1000, worse than LayerNorm; ff 1.0 is worse than 0.9.
+Earlier runs with Cholesky agree (groups of 128 and 192 worse than 384), so this is not specific to ns_chol.</p>
+<h3>Measuring the estimation error</h3>
+<p>Inputs of the 6 BW layers of the best recipe, frozen at steps 250, 1000, 2500 and 5000 (<code>train.py --cov_dump_dir</code>, analysis <code>nlp/study/cov_error.py</code>):
+64 training batches per step; 32 give the estimates and 32 others (524k tokens) the reference covariance $\Sigma$. The estimate is the running average the layer uses
+(newest batch weight $\alpha = 0.7$, model frozen, so this is if anything optimistic); the block size is varied at analysis time.</p>
+<table>
+<tr><th class="num">Block size $c$</th><th class="num">Paper's error, predicted</th><th class="num">measured</th><th class="num">Relative spectral error</th><th class="num">isotropic bound</th>
+<th class="num">Output distance from white</th><th class="num">with exact blocks</th><th class="num">excess from estimation</th><th class="num">Output cond</th><th class="num">SND</th></tr>
+<tr><td class=num>8</td><td class=num>0.04</td><td class=num>0.08</td><td class=num>0.025</td><td class=num>0.037</td><td class=num>2.75</td><td class=num>2.75</td><td class=num>0.000</td><td class=num>9.78e+04</td><td class=num>0.024</td></tr>
+<tr><td class=num>16</td><td class=num>0.07</td><td class=num>0.16</td><td class=num>0.028</td><td class=num>0.053</td><td class=num>2.23</td><td class=num>2.23</td><td class=num>0.002</td><td class=num>5.97e+04</td><td class=num>0.028</td></tr>
+<tr><td class=num>32</td><td class=num>0.15</td><td class=num>0.32</td><td class=num>0.029</td><td class=num>0.075</td><td class=num>1.81</td><td class=num>1.80</td><td class=num>0.005</td><td class=num>3.05e+04</td><td class=num>0.033</td></tr>
+<tr><td class=num>64</td><td class=num>0.30</td><td class=num>0.63</td><td class=num>0.029</td><td class=num>0.107</td><td class=num>1.42</td><td class=num>1.41</td><td class=num>0.009</td><td class=num>1.66e+04</td><td class=num>0.041</td></tr>
+<tr><td class=num>128</td><td class=num>0.59</td><td class=num>1.26</td><td class=num>0.030</td><td class=num>0.153</td><td class=num>1.01</td><td class=num>1.00</td><td class=num>0.016</td><td class=num>6.47e+03</td><td class=num>0.054</td></tr>
+<tr><td class=num>192</td><td class=num>0.89</td><td class=num>1.89</td><td class=num>0.030</td><td class=num>0.189</td><td class=num>0.75</td><td class=num>0.73</td><td class=num>0.022</td><td class=num>4.13e+03</td><td class=num>0.063</td></tr>
+<tr class=baseline><td class=num>384</td><td class=num>1.77</td><td class=num>3.79</td><td class=num>0.029</td><td class=num>0.273</td><td class=num>0.16</td><td class=num>0.00</td><td class=num>0.158</td><td class=num>2.31</td><td class=num>0.083</td></tr>
+</table>
+<p class="cap">Step 1000, mean over layers (cond: geometric mean). Paper's error: $\lVert \hat\Sigma_b - \Sigma_b \rVert_F$ on the correlation scale, mean over blocks, prediction $\sqrt{c^2\alpha/2V}$.
+Relative spectral error: $\lVert \hat\Sigma_b - \Sigma_b \rVert_2 / \lVert \Sigma_b \rVert_2$, bound $2\sqrt{c\alpha/V} + c\alpha/V$.
+Output distance from white: $\lVert W\Sigma W^\top - I \rVert_F / \sqrt{C}$ with $W$ the block-diagonal ZCA of the estimate, on held-out batches; "with exact blocks" uses $W$ from $\Sigma$'s own blocks (no noise).
+SND: RMS stochastic normalization disturbance per output channel (below). Steps 250, 2500 and 5000 give the same picture; single-batch estimates are about 30% noisier.</p>
+<p><b>Literature.</b> The relative operator-norm error is the standard measure of covariance estimation: for $n$ samples in $p$ dimensions,
+$\lVert\hat\Sigma - \Sigma\rVert \le (2\sqrt{p/n} + p/n)\lVert\Sigma\rVert$, so the samples needed grow linearly in $p$, not quadratically
+(Bai&ndash;Yin law; <a href="https://arxiv.org/abs/1008.1716">Levina &amp; Vershynin 2012</a>, Vershynin's random-matrix notes). For batch whitening,
+<a href="https://arxiv.org/abs/1904.03441">IterNorm (Huang et al., CVPR 2019)</a> defines the <i>stochastic normalization disturbance</i> (SND): how much a sample's whitened output varies with the mini-batch used to estimate the statistics,
+and <a href="https://arxiv.org/abs/2003.12327">Huang et al., CVPR 2020</a> measure it against group size: smaller groups reduce SND but leave the output partly correlated (worse conditioning), so group size is a trade-off.
+The sample counts are not very different: their 1024 samples for $d = 128$ are 8 per dimension, and one running-average window here holds
+61 tokens per channel, about 11 effective ones. What differs is the structure of the covariance: these language-model activations have a few strong
+directions spanning all channels (input condition numbers $10^4$&ndash;$10^5$), so the relative error stays small and the correlations that blocks drop are large.
+In their setting the noise side dominated, and in ours the conditioning side does.</p>
+<ul class="summary">
+  <li><b>The paper's error formula has the right shape, but the threshold rule it implies does not fit.</b> The measured absolute error grows linearly in the block size, as
+  $\sqrt{c^2/2V}$ predicts, and is about 2.3&times; the prediction: tokens of one sequence are correlated, so a batch of
+  16,384 tokens is worth about 2,986 independent ones. By that error, a full 384-channel block (3.8 for the running average) is far above any $e_{\max} &lt; 1$,
+  and the rule would forbid it. Yet it is the best block size for training.</li>
+  <li><b>Measured relative to the covariance, the error is small and flat in the block size</b>: 0.028 for blocks of 16 and 0.029 for 384.
+  The absolute error grows with $c$ because it sums more entries, but the error per entry is the same for every block size, and the covariance itself grows at least as fast.
+  The isotropic bound $2\sqrt{c/V}$ overestimates it, because these covariances are dominated by a few strong directions.</li>
+  <li><b>What a block size really trades off: correlations dropped against estimation noise.</b> After whitening with blocks of 32, the output covariance is
+  1.8 (RMS, per channel) away from white, and 1.8 of that remains with the <i>exact</i> covariance blocks: almost all of it is the
+  cross-block correlation a block-diagonal estimate ignores. With one block of 384 there is no such term, and estimation noise leaves 0.16; condition number
+  2.3 against 3.05e+04. Below 384 the dropped correlations dominate (at 192: 0.73 from dropped correlations, 0.02 from noise),
+  and the noisiest choice, one block of 384, still ends closest to white. Steps 250, 1000 and 5000 give the same ordering.</li>
+  <li><b>Stochasticity grows with the block size, as the literature reports, but stays small:</b> SND rises from 0.028 (16) to 0.083 (384) per
+  unit-variance output channel. This is the effect behind the advice to use groups. Here it is the smaller of the two terms.</li>
+  <li><b>Consequence for the paper:</b> choose the block size from the trade-off (whiteness of the output, or SND against conditioning), not from an absolute error threshold.
+  Small blocks remain a compute saving for large $C$, and may still win where the correlations are mostly local to channel groups; that is a property of the
+  activations, and has to be measured per model, not assumed.</li>
 </ul>
 
 <h2>Vanilla nanoGPT (dropout 0.2 everywhere)</h2>
@@ -378,6 +449,116 @@ BW (best) reaches LayerNorm's final train loss (0.213) at step 8417, 16% fewer s
   <li><b>Most of the gain comes while the learning rate decays.</b> The gap is &minus;1 to &minus;2% for the first 4000 steps, then grows to &minus;17% by step 8000 and holds. The absolute gap peaks around step 7000&ndash;8000 (0.047) and shrinks slightly by 10k (0.038), so an even longer run is unlikely to widen the relative gain much.</li>
   <li><b>It is not the learning rate:</b> LayerNorm at 2e-3 ends level with LayerNorm at 1e-3 (0.213).</li>
   <li><b>Validation:</b> the best validation loss is tied (about 1.46 for all). After that, every model overfits; BW overfits more (final val 2.38 against 2.27).</li>
+</ul>
+
+<h2 id="owt">Beyond Shakespeare: 12&times;768 on OpenWebText</h2>
+<p>shakespeare_char is small enough that every model overfits after about 1000 steps, so validation cannot show a gain there. OpenWebText and enwik8 are
+seen less than once in 5000 steps (64&nbsp;&times;&nbsp;256 tokens per step, 82M tokens), so validation tracks training. All runs below: 5000 steps, cosine schedule to 5000, warmup 100, dropout 0.</p>
+<h3>First results: the Shakespeare and GPT-2 recipes tie LayerNorm</h3>
+<table>
+<tr><th>Dataset, model</th><th class="num">LayerNorm, final train / val</th><th class="num">BW, final train / val</th><th>BW setting</th></tr>
+<tr><td>OpenWebText, 6&times;384</td><td class=num>4.229 / 4.246 <span class=rng>(lr 2e-3)</span></td><td class=num>4.264 / 4.281</td><td>lr 1.5e-3, mom 0.3, ff 0.4, first 3 blocks, group 384</td></tr>
+<tr><td>enwik8, 6&times;384</td><td class=num>1.041 / 1.070 <span class=rng>(lr 1.5e-3)</span></td><td class=num>1.040 / 1.069</td><td>lr 1.5e-3, mom 0.7, ff 0.8, all blocks, group 384</td></tr>
+<tr><td>enwik8, 12&times;768</td><td class=num>0.977 / 1.014 <span class=rng>(lr 6e-4)</span></td><td class=num>0.974 / 1.013</td><td>recipe B, lr 6e-4</td></tr>
+<tr><td>OpenWebText, 12&times;768</td><td class=num>4.114 / 4.118 <span class=rng>(lr 6e-4)</span></td><td class=num>4.118 / 4.122</td><td>recipe B, lr 6e-4</td></tr>
+</table>
+<p class="cap">One seed each, LayerNorm at its best learning rate. Recipe B: momentum 0.3, fix factor 0.4, BW in the first 6 blocks, one group of 768 (the GPT-2 setting).</p>
+<h3>Search at LayerNorm's learning rate (12&times;768 OpenWebText, lr 6e-4)</h3>
+<table>
+<tr><th>BW setting (first 6 blocks, momentum 0.3, one group of 768)</th><th class="num">Seeds</th><th class="num">Train loss vs. LayerNorm, step 500</th><th class="num">1000</th><th class="num">2000</th><th class="num">3000</th><th class="num">5000 (final)</th><th class="num">Final val loss vs. LayerNorm</th></tr>
+<tr><td>fix factor 0.2</td><td class=num>1</td><td class="num better">&minus;0.073</td><td class="num better">&minus;0.013</td><td class="num">+0.021</td><td class="num">+0.011</td><td class="num">+0.024</td><td class="num">+0.021</td></tr>
+<tr><td>fix factor 0.4 (recipe B)</td><td class=num>2</td><td class="num better">&minus;0.101 <span class="rng">(&minus;0.109 to &minus;0.093)</span></td><td class="num better">&minus;0.052 <span class="rng">(&minus;0.058 to &minus;0.047)</span></td><td class="num">+0.000 <span class="rng">(&minus;0.002 to +0.003)</span></td><td class="num">&minus;0.002 <span class="rng">(&minus;0.010 to +0.005)</span></td><td class="num">+0.001 <span class="rng">(&minus;0.004 to +0.006)</span></td><td class="num">&minus;0.001 <span class="rng">(&minus;0.005 to +0.004)</span></td></tr>
+<tr><td>fix factor 0.7</td><td class=num>2</td><td class="num better">&minus;0.135 <span class="rng">(&minus;0.143 to &minus;0.127)</span></td><td class="num better">&minus;0.094 <span class="rng">(&minus;0.096 to &minus;0.092)</span></td><td class="num better">&minus;0.046 <span class="rng">(&minus;0.051 to &minus;0.042)</span></td><td class="num better">&minus;0.031 <span class="rng">(&minus;0.040 to &minus;0.022)</span></td><td class="num better">&minus;0.019 <span class="rng">(&minus;0.021 to &minus;0.017)</span></td><td class="num better">&minus;0.021 <span class="rng">(&minus;0.022 to &minus;0.019)</span></td></tr>
+<tr><td>fix factor 0.8</td><td class=num>1</td><td class="num better">&minus;0.138</td><td class="num better">&minus;0.114</td><td class="num better">&minus;0.068</td><td class="num better">&minus;0.052</td><td class="num better">&minus;0.026</td><td class="num better">&minus;0.028</td></tr>
+<tr><td>fix factor 0.9</td><td class=num>1</td><td class="num better">&minus;0.143</td><td class="num better">&minus;0.123</td><td class="num better">&minus;0.075</td><td class="num better">&minus;0.054</td><td class="num better">&minus;0.029</td><td class="num better">&minus;0.032</td></tr>
+<tr><td><b>fix factor 0.95</b></td><td class=num>3</td><td class="num better">&minus;0.158 <span class="rng">(&minus;0.165 to &minus;0.152)</span></td><td class="num better">&minus;0.127 <span class="rng">(&minus;0.137 to &minus;0.116)</span></td><td class="num better">&minus;0.078 <span class="rng">(&minus;0.088 to &minus;0.074)</span></td><td class="num better">&minus;0.054 <span class="rng">(&minus;0.067 to &minus;0.043)</span></td><td class="num better">&minus;0.034 <span class="rng">(&minus;0.037 to &minus;0.031)</span></td><td class="num better">&minus;0.036 <span class="rng">(&minus;0.040 to &minus;0.033)</span></td></tr>
+<tr><td>fix factor 0.98</td><td class=num>1</td><td class="num better">&minus;0.149</td><td class="num better">&minus;0.131</td><td class="num better">&minus;0.084</td><td class="num better">&minus;0.062</td><td class="num better">&minus;0.031</td><td class="num better">&minus;0.034</td></tr>
+<tr><td>fix factor 1.0 <span class="rng">(diverged: NaN, stopped at 750)</span></td><td class=num>1</td><td class="num better">&minus;0.145</td><td class=num>&ndash;</td><td class=num>&ndash;</td><td class=num>&ndash;</td><td class=num>&ndash;</td><td class=num>&ndash;</td></tr>
+</table>
+<table>
+<tr><th>Other changes</th><th class="num">Seeds</th><th class="num">Train loss vs. LayerNorm, step 500</th><th class="num">1000</th><th class="num">2000</th><th class="num">3000</th><th class="num">5000 (final)</th><th class="num">Final val loss vs. LayerNorm</th></tr>
+<tr><td><b>fix factor 0.95, first 6 blocks, momentum 0.3, one group of 768</b></td><td class=num>3</td><td class="num better">&minus;0.158 <span class="rng">(&minus;0.165 to &minus;0.152)</span></td><td class="num better">&minus;0.127 <span class="rng">(&minus;0.137 to &minus;0.116)</span></td><td class="num better">&minus;0.078 <span class="rng">(&minus;0.088 to &minus;0.074)</span></td><td class="num better">&minus;0.054 <span class="rng">(&minus;0.067 to &minus;0.043)</span></td><td class="num better">&minus;0.034 <span class="rng">(&minus;0.037 to &minus;0.031)</span></td><td class="num better">&minus;0.036 <span class="rng">(&minus;0.040 to &minus;0.033)</span></td></tr>
+<tr><td>&nbsp;&nbsp;BW in the first 3 blocks</td><td class=num>1</td><td class="num better">&minus;0.111</td><td class="num better">&minus;0.114</td><td class="num better">&minus;0.072</td><td class="num better">&minus;0.056</td><td class="num better">&minus;0.030</td><td class="num better">&minus;0.033</td></tr>
+<tr><td>&nbsp;&nbsp;BW in the first 4 blocks</td><td class=num>1</td><td class="num better">&minus;0.132</td><td class="num better">&minus;0.128</td><td class="num better">&minus;0.087</td><td class="num better">&minus;0.060</td><td class="num better">&minus;0.031</td><td class="num better">&minus;0.034</td></tr>
+<tr><td>&nbsp;&nbsp;BW in the first 9 blocks</td><td class=num>1</td><td class="num better">&minus;0.147</td><td class="num better">&minus;0.125</td><td class="num better">&minus;0.070</td><td class="num better">&minus;0.046</td><td class="num better">&minus;0.013</td><td class="num better">&minus;0.016</td></tr>
+<tr><td>&nbsp;&nbsp;momentum 0.15</td><td class=num>1</td><td class="num better">&minus;0.132</td><td class="num better">&minus;0.122</td><td class="num better">&minus;0.085</td><td class="num better">&minus;0.061</td><td class="num better">&minus;0.033</td><td class="num better">&minus;0.035</td></tr>
+<tr><td>&nbsp;&nbsp;momentum 0.6</td><td class=num>1</td><td class="num better">&minus;0.156</td><td class="num better">&minus;0.128</td><td class="num better">&minus;0.073</td><td class="num better">&minus;0.054</td><td class="num better">&minus;0.026</td><td class="num better">&minus;0.029</td></tr>
+<tr><td>&nbsp;&nbsp;groups of 384</td><td class=num>1</td><td class="num better">&minus;0.146</td><td class="num better">&minus;0.117</td><td class="num better">&minus;0.073</td><td class="num better">&minus;0.051</td><td class="num better">&minus;0.024</td><td class="num better">&minus;0.026</td></tr>
+<tr><td>&nbsp;&nbsp;groups of 192</td><td class=num>1</td><td class="num better">&minus;0.125</td><td class="num better">&minus;0.075</td><td class="num better">&minus;0.030</td><td class="num better">&minus;0.022</td><td class="num">&minus;0.001</td><td class="num">&minus;0.003</td></tr>
+<tr><td>fix factor 0.7, BW also on the attention input</td><td class=num>1</td><td class="num better">&minus;0.114</td><td class="num better">&minus;0.112</td><td class="num better">&minus;0.065</td><td class="num better">&minus;0.043</td><td class="num better">&minus;0.015</td><td class="num better">&minus;0.018</td></tr>
+<tr><td>fix factor 0.85, BW also on the attention input</td><td class=num>1</td><td class="num better">&minus;0.107</td><td class="num better">&minus;0.095</td><td class="num better">&minus;0.046</td><td class="num better">&minus;0.025</td><td class="num better">&minus;0.006</td><td class="num better">&minus;0.009</td></tr>
+<tr><td>fix factor 0.7, BW in the first 3 blocks</td><td class=num>1</td><td class="num better">&minus;0.106</td><td class="num better">&minus;0.087</td><td class="num better">&minus;0.056</td><td class="num better">&minus;0.042</td><td class="num better">&minus;0.021</td><td class="num better">&minus;0.022</td></tr>
+<tr><td>fix factor 0.7, BW in the first 9 blocks</td><td class=num>1</td><td class="num better">&minus;0.131</td><td class="num better">&minus;0.074</td><td class="num better">&minus;0.020</td><td class="num better">&minus;0.015</td><td class="num">+0.004</td><td class="num">+0.001</td></tr>
+<tr><td>fix factor 0.4, BW in all 12 blocks</td><td class=num>1</td><td class="num better">&minus;0.019</td><td class="num">+0.050</td><td class="num">+0.124</td><td class="num">+0.106</td><td class="num">+0.114</td><td class="num">+0.114</td></tr>
+<tr><td>fix factor 0.4, BW in the first 3 blocks</td><td class=num>1</td><td class="num better">&minus;0.083</td><td class="num better">&minus;0.048</td><td class="num better">&minus;0.026</td><td class="num better">&minus;0.022</td><td class="num better">&minus;0.006</td><td class="num better">&minus;0.008</td></tr>
+<tr><td>fix factor 0.4, BW also on the attention input</td><td class=num>1</td><td class="num better">&minus;0.108</td><td class="num better">&minus;0.095</td><td class="num better">&minus;0.056</td><td class="num better">&minus;0.036</td><td class="num better">&minus;0.009</td><td class="num better">&minus;0.011</td></tr>
+<tr><td>fix factor 0.4, momentum 0.1</td><td class=num>1</td><td class="num better">&minus;0.072</td><td class="num better">&minus;0.027</td><td class="num">&minus;0.000</td><td class="num better">&minus;0.014</td><td class="num">+0.001</td><td class="num">&minus;0.001</td></tr>
+<tr><td>fix factor 0.4, momentum 0.6</td><td class=num>1</td><td class="num better">&minus;0.118</td><td class="num better">&minus;0.068</td><td class="num better">&minus;0.019</td><td class="num better">&minus;0.015</td><td class="num">+0.003</td><td class="num">+0.001</td></tr>
+<tr><td>fix factor 0.4, RMSNorm after BW</td><td class=num>1</td><td class="num better">&minus;0.100</td><td class="num better">&minus;0.050</td><td class="num better">&minus;0.005</td><td class="num better">&minus;0.008</td><td class="num">+0.010</td><td class="num">+0.007</td></tr>
+<tr><td>fix factor 0.4, shrink toward the identity</td><td class=num>1</td><td class="num better">&minus;0.092</td><td class="num better">&minus;0.039</td><td class="num">+0.006</td><td class="num">&minus;0.003</td><td class="num">+0.013</td><td class="num">+0.010</td></tr>
+</table>
+<p class="cap">Loss difference from LayerNorm (mean of 3 seeds: final train 4.1113, val 4.1182), same learning rate and schedule; negative = better, range over seeds in grey.
+Seed-to-seed spread: about &plusmn;0.003 for BW, and LayerNorm's three seeds end within 0.005 (train) and 0.0006 (val).</p>
+<div class="legend-line"><span><i style="background:#000"></i>LayerNorm (0)</span><span><i style="background:#afb8c1"></i>BW, fix factor 0.4 (recipe B, 2 seeds)</span><span><i style="background:#1a7f37"></i>BW, fix factor 0.95 (3 seeds)</span><span>solid = train, dashed = val</span></div>
+<svg viewBox="0 0 760 260" width="100%" role="img" aria-label="BW minus LayerNorm loss">
+<line x1="56" x2="744" y1="220.0" y2="220.0" stroke="#d1d9e0"/>
+<text x="50" y="224.0" text-anchor="end" font-size="11" fill="#59636e">-0.25</text>
+<line x1="56" x2="744" y1="186.0" y2="186.0" stroke="#d1d9e0"/>
+<text x="50" y="190.0" text-anchor="end" font-size="11" fill="#59636e">-0.20</text>
+<line x1="56" x2="744" y1="152.0" y2="152.0" stroke="#d1d9e0"/>
+<text x="50" y="156.0" text-anchor="end" font-size="11" fill="#59636e">-0.15</text>
+<line x1="56" x2="744" y1="118.0" y2="118.0" stroke="#d1d9e0"/>
+<text x="50" y="122.0" text-anchor="end" font-size="11" fill="#59636e">-0.10</text>
+<line x1="56" x2="744" y1="84.0" y2="84.0" stroke="#d1d9e0"/>
+<text x="50" y="88.0" text-anchor="end" font-size="11" fill="#59636e">-0.05</text>
+<line x1="56" x2="744" y1="50.0" y2="50.0" stroke="#000" stroke-width=2.5/>
+<text x="50" y="54.0" text-anchor="end" font-size="11" fill="#59636e">+0.00</text>
+<line x1="56" x2="744" y1="16.0" y2="16.0" stroke="#d1d9e0"/>
+<text x="50" y="20.0" text-anchor="end" font-size="11" fill="#59636e">+0.05</text>
+<text x="56.0" y="236" text-anchor="middle" font-size="11" fill="#59636e">0</text>
+<text x="193.6" y="236" text-anchor="middle" font-size="11" fill="#59636e">1000</text>
+<text x="331.2" y="236" text-anchor="middle" font-size="11" fill="#59636e">2000</text>
+<text x="468.8" y="236" text-anchor="middle" font-size="11" fill="#59636e">3000</text>
+<text x="606.4" y="236" text-anchor="middle" font-size="11" fill="#59636e">4000</text>
+<text x="744.0" y="236" text-anchor="middle" font-size="11" fill="#59636e">5000</text>
+<text x="400.0" y="254" text-anchor="middle" font-size="12">Iteration</text>
+<polyline fill="none" stroke="#afb8c1" stroke-width="2.5" points="90.4,174.7 124.8,118.8 159.2,99.4 193.6,85.5 228.0,65.8 262.4,53.5 296.8,50.0 331.2,49.8 365.6,50.7 400.0,51.8 434.4,46.6 468.8,51.4 503.2,50.6 537.6,51.5 572.0,52.5 606.4,51.4 640.8,52.2 675.2,51.5 709.6,50.9 744.0,49.3"/>
+<polyline fill="none" stroke="#afb8c1" stroke-width="2.5" stroke-dasharray="6 4" points="90.4,174.2 124.8,122.3 159.2,95.9 193.6,84.1 228.0,66.0 262.4,53.6 296.8,51.7 331.2,48.5 365.6,53.2 400.0,52.6 434.4,50.6 468.8,53.9 503.2,53.6 537.6,50.3 572.0,50.1 606.4,50.8 640.8,52.6 675.2,51.8 709.6,49.1 744.0,50.4"/>
+<polyline fill="none" stroke="#1a7f37" stroke-width="2.5" points="90.4,182.6 124.8,157.2 159.2,140.4 193.6,136.6 228.0,137.8 262.4,129.2 296.8,114.7 331.2,103.3 365.6,96.5 400.0,93.1 434.4,87.6 468.8,87.0 503.2,83.9 537.6,80.5 572.0,80.6 606.4,78.3 640.8,77.9 675.2,77.1 709.6,75.2 744.0,73.2"/>
+<polyline fill="none" stroke="#1a7f37" stroke-width="2.5" stroke-dasharray="6 4" points="90.4,183.1 124.8,157.3 159.2,139.8 193.6,134.9 228.0,136.5 262.4,127.8 296.8,113.5 331.2,102.7 365.6,98.0 400.0,92.8 434.4,88.2 468.8,88.4 503.2,83.4 537.6,81.0 572.0,78.4 606.4,78.2 640.8,76.9 675.2,75.6 709.6,74.7 744.0,74.2"/>
+</svg>
+<p class="figcap"><b>Figure 4:</b> BW minus LayerNorm, 12&times;768 OpenWebText, lr 6e-4, mean over seeds. Train loss solid, validation dashed (they overlap: no overfitting).
+With fix factor 0.4 the early lead is gone by step 2000; with 0.95 BW stays ahead to the end.</p>
+<h3>Wall-clock time and learning-rate tolerance</h3>
+<table>
+<tr><th>Learning rate</th><th class="num">LayerNorm final train</th><th class="num">val</th><th class="num">BW (fix factor 0.95) final train</th><th class="num">val</th></tr>
+<tr><td>6e-4</td><td class="num">4.111</td><td class="num">4.118</td><td class="num better">4.077</td><td class="num better">4.083</td></tr>
+<tr><td>1e-3</td><td class="num">4.131</td><td class="num">4.136</td><td class="num better">4.056</td><td class="num better">4.061</td></tr>
+<tr><td>1.5e-3</td><td class="num">4.224</td><td class="num">4.228</td><td class="num better">4.070</td><td class="num better">4.074</td></tr>
+<tr><td>2e-3</td><td class="num">5.702 <span class="rng">(unstable: loss rose by 0.5 by step 2000)</span></td><td class="num">5.712</td><td class="num">4.159</td><td class="num">4.163</td></tr>
+<tr><td>3e-3</td><td class="num">6.267 <span class="rng">(unstable: loss rose by 0.4 by step 2500)</span></td><td class="num">6.284</td><td class="num">6.108 <span class="rng">(unstable: loss rose by 1.2 by step 2250)</span></td><td class="num">6.118</td></tr>
+</table>
+<p class="cap">lr 6e-4: mean of 3 seeds each; other rates one seed. Same schedule (warmup 100, cosine to 5000, minimum lr 1e-4) for every run. Step time, alone on one H100 (<code>nlp/study/timing13.sh</code>, LayerNorm and BW alternated 6 times, median of each run's iterations 50&ndash;400):
+LayerNorm 96.2 / 90.3 / 90.2 / 90.0 / 89.9 / 89.8 ms, BW 96.6 / 96.5 / 95.8 / 96.1 / 95.9 / 95.8 ms; the first LayerNorm run is a warm-up outlier and the medians are used.</p>
+<ul class="summary">
+  <li><b>BW beats LayerNorm on a dataset that does not overfit, at LayerNorm's best learning rate, on train and validation alike.</b>
+  Fix factor 0.95 lowers the final train loss by 0.031&ndash;0.037 and the final validation loss by
+  0.033&ndash;0.040 (3 seeds each), against a LayerNorm seed spread of 0.0006 in validation loss.
+  BW is ahead at every evaluation and reaches LayerNorm's final train loss at step 4284&ndash;4401 of 5000
+  (13% fewer steps).</li>
+  <li><b>The fix factor is what mattered.</b> The previous recipe (0.4, from the GPT-2 runs) only tied LayerNorm. The gain grows steadily with the
+  fix factor up to 0.95&ndash;0.98, as the paper intends (keep the covariance almost intact). At 1.0 (no shrinkage) training diverges, so some shrinkage is required.</li>
+  <li><b>The other knobs were near their best already:</b> BW in the first 3&ndash;6 blocks (9 blocks: less than half the gain; all 12: much worse than LayerNorm),
+  momentum 0.15&ndash;0.3, one group of 768. BW on the attention input, RMSNorm after BW and shrinking toward the identity add nothing.</li>
+  <li><b>Small blocks hurt here too:</b> at fix factor 0.95, groups of 384 lose a third of the gain and groups of 192 almost all of it, as in the block-size section above.</li>
+  <li><b>It also wins in wall-clock time:</b> alone on one H100, BW costs 96.0 against 90.1 ms per iteration
+  (1.065&times;), so reaching LayerNorm's final loss takes 7% less training time. The relative overhead is half that of the 6&times;384 model (1.13&times;): BW's extra time grew 3.3&times;
+  (1.8 to 5.9 ms), the whole step 6.5&times;.</li>
+  <li><b>BW tolerates a higher learning rate.</b> LayerNorm is best at 6e-4, already worse at 1e-3 and 1.5e-3, and at 2e-3 its loss jumps back up early and never recovers.
+  BW is flat from 6e-4 to 1.5e-3 and still trains normally at 2e-3; both fail at 3e-3. Its best single run (lr 1e-3, one seed) is 0.054 below LayerNorm's best in final train loss.</li>
+  <li><b>Caveats:</b> about 25 settings were scored on the same validation set, so the chosen one is slightly favored; the three seeds and the matching train-loss gain make selection noise an unlikely explanation.
+  The step saving is measured inside a schedule that decays to step 5000, so a 13% shorter BW schedule would not necessarily match LayerNorm exactly.
+  One model size, 5000 steps (82M tokens).</li>
 </ul>
 
 <h2>Does it carry over to GPT-2?</h2>

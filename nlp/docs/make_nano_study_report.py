@@ -3,6 +3,7 @@
 Usage: python make_nano_study_report.py <repo_root>
 Reads <repo_root>/nlp/study/logs/*.out (written by nlp/sbatch_nanogpt_pack.sh).
 """
+import json
 import math
 import os
 import re
@@ -296,6 +297,44 @@ def cond_table():
     return "\n".join(rows)
 
 
+COV_ERR = json.load(open(os.path.join(sys.argv[1], "nlp", "study", "cov_error.json")))
+BLOCK_LN = "s2-ln-lr1.5e-3"
+BLOCK_FULL = ["i-nschol10", "i-nschol10-s1", "i-nschol10-s2"]
+
+
+def block_sweep_table():
+    """Train loss of the small-block runs (ns_chol, lr 1.5e-3, momentum 0.7) against LayerNorm and one group."""
+    steps = (500, 1000, 1750, 5000)
+    ln = R[BLOCK_LN]["ev"]
+    rows = [(f"LayerNorm", [ln[s][0] for s in steps], "")]
+    rows.append(("<b>One group of 384, ff 0.8 (recipe, 3 seeds)</b>",
+                 [np.mean([R[n]["ev"][s][0] for n in BLOCK_FULL]) for s in steps], ""))
+    for gs, ffs in ((64, ("0.9", "1.0")), (32, ("0.8", "0.9", "0.95", "1.0")), (16, ("0.9", "1.0"))):
+        for ff in ffs:
+            ev = R[f"k-gs{gs}-ff{ff}"]["ev"]
+            last = max(ev)
+            rows.append((f"Blocks of {gs}, ff {ff}", [ev[s][0] if s in ev else None for s in steps],
+                         "" if last == 5000 else f"stopped at {last}"))
+    out = []
+    for label, vals, note in rows:
+        cells = "".join(f"<td class=num>{v:.3f}</td>" if v is not None else "<td class=num>&ndash;</td>" for v in vals)
+        out.append(f"<tr><td>{label}</td>{cells}<td>{note}</td></tr>")
+    return "\n".join(out)
+
+
+def cov_error_table(step="1000", est="ema"):
+    rows = []
+    for c in (8, 16, 32, 64, 128, 192, 384):
+        v = COV_ERR[step][f"{est}/{c}"]
+        rows.append(f"<tr{' class=baseline' if c == 384 else ''}><td class=num>{c}</td>"
+                    f"<td class=num>{v['frob_pred']:.2f}</td><td class=num>{v['frob']:.2f}</td>"
+                    f"<td class=num>{v['spec']:.3f}</td><td class=num>{v['spec_pred']:.3f}</td>"
+                    f"<td class=num>{v['white']:.2f}</td><td class=num>{v['white_blk']:.2f}</td>"
+                    f"<td class=num>{max(0.0, v['white'] - v['white_blk']):.3f}</td>"
+                    f"<td class=num>{v['cond']:.3g}</td><td class=num>{v['snd']:.3f}</td></tr>")
+    return "\n".join(rows)
+
+
 def chart():
     W, H, L, Rm, T, B = 760, 280, 56, 16, 16, 40
     ylim = 30
@@ -392,6 +431,7 @@ TLDR = f"""<b>Summary.</b> Causal BW gives a clear, seed-robust gain over LayerN
   <li><b>Cost:</b> 1.13&times; per iteration (15.7 against 13.9 ms, down from 27.7 with exact speedups). With the same hyperparameters for both, BW reaches LayerNorm's final loss in 10&ndash;13% fewer steps, so in wall-clock time it is about even (&minus;2% to +1%).
   Whitening with <b>ns_chol</b> (Newton&ndash;Schulz forward, Cholesky backward) needs fewer steps at the same cost: &minus;4.7% wall-clock time against +0.1% for Cholesky (3 seeds each), see <a href="bw_ns_chol.html">bw_ns_chol.html</a>.</li>
   <li><b>GPT-2 (124M, 5000 steps):</b> BW is ahead at every step but only by 0.03&ndash;0.04 train loss (about 7% fewer steps), at both lr 6e-4 and 1.2e-3; at 1.14&times; per iteration it does not yet win in wall-clock time.</li>
+  <li><b>OpenWebText, 12&times;768 (no overfitting):</b> with fix factor 0.95, BW lowers final train and validation loss by about 0.035 at LayerNorm's best learning rate (3 seeds each), needs about 13% fewer steps, and wins about 7% in wall-clock time (1.07&times; per iteration). It also keeps training at lr 2e-3, where LayerNorm breaks. <a href="#owt">Section below</a>.</li>
   <li><b>Dropped:</b> <code>calibrated</code> (ties LayerNorm at 2.5&ndash;7&times; the cost), warmup, gradient boost (diverges above 1), BW on the attention input, BW without the following LayerNorm.</li>
 </ul>
 <p>Commands: <code>--normalization_type=full_bw --bw_renorm=True --bw_renorm_stats=batch --batch_center_mode=running_mean --bw_group_size=384 --bw_warmup=none --bw_momentum=0.7 --bw_fix_factor=0.8 --learning_rate=1.5e-3</code>
@@ -417,12 +457,205 @@ DROPOUT10K_TEXT = """<ul class="summary">
   <li><b>Validation:</b> the best validation loss is tied (about 1.46 for all). After that, every model overfits; BW overfits more (final val 2.38 against 2.27).</li>
 </ul>"""
 
+_b, _r = COV_ERR["1000"]["batch/384"], COV_ERR["1000"]["ema/384"]
+V_EFF = COV_ERR["1000"]["tokens_per_batch"] * (_b["frob_pred"] / _b["frob"]) ** 2
+PER_CH = V_EFF / 0.7 / 384  # effective samples per channel in one running-average window
+BLOCK_TEXT = f"""<ul class="summary">
+  <li><b>The paper's error formula has the right shape, but the threshold rule it implies does not fit.</b> The measured absolute error grows linearly in the block size, as
+  $\\sqrt{{c^2/2V}}$ predicts, and is about {_b["frob"] / _b["frob_pred"]:.1f}&times; the prediction: tokens of one sequence are correlated, so a batch of
+  {COV_ERR["1000"]["tokens_per_batch"]:,} tokens is worth about {V_EFF:,.0f} independent ones. By that error, a full 384-channel block ({_r["frob"]:.1f} for the running average) is far above any $e_{{\\max}} &lt; 1$,
+  and the rule would forbid it. Yet it is the best block size for training.</li>
+  <li><b>Measured relative to the covariance, the error is small and flat in the block size</b>: {COV_ERR["1000"]["ema/16"]["spec"]:.3f} for blocks of 16 and {_r["spec"]:.3f} for 384.
+  The absolute error grows with $c$ because it sums more entries, but the error per entry is the same for every block size, and the covariance itself grows at least as fast.
+  The isotropic bound $2\\sqrt{{c/V}}$ overestimates it, because these covariances are dominated by a few strong directions.</li>
+  <li><b>What a block size really trades off: correlations dropped against estimation noise.</b> After whitening with blocks of 32, the output covariance is
+  {COV_ERR["1000"]["ema/32"]["white"]:.1f} (RMS, per channel) away from white, and {COV_ERR["1000"]["ema/32"]["white_blk"]:.1f} of that remains with the <i>exact</i> covariance blocks: almost all of it is the
+  cross-block correlation a block-diagonal estimate ignores. With one block of 384 there is no such term, and estimation noise leaves {_r["white"]:.2f}; condition number
+  {_r["cond"]:.1f} against {COV_ERR["1000"]["ema/32"]["cond"]:.3g}. Below 384 the dropped correlations dominate (at 192: {COV_ERR["1000"]["ema/192"]["white_blk"]:.2f} from dropped correlations, {COV_ERR["1000"]["ema/192"]["white"] - COV_ERR["1000"]["ema/192"]["white_blk"]:.2f} from noise),
+  and the noisiest choice, one block of 384, still ends closest to white. Steps 250, 1000 and 5000 give the same ordering.</li>
+  <li><b>Stochasticity grows with the block size, as the literature reports, but stays small:</b> SND rises from {COV_ERR["1000"]["ema/16"]["snd"]:.3f} (16) to {_r["snd"]:.3f} (384) per
+  unit-variance output channel. This is the effect behind the advice to use groups. Here it is the smaller of the two terms.</li>
+  <li><b>Consequence for the paper:</b> choose the block size from the trade-off (whiteness of the output, or SND against conditioning), not from an absolute error threshold.
+  Small blocks remain a compute saving for large $C$, and may still win where the correlations are mostly local to channel groups; that is a property of the
+  activations, and has to be measured per model, not assumed.</li>
+</ul>"""
+
+O12_LN = ["o12-ln-lr6e-4", "o12-ln-lr6e-4-s1", "o12-ln-lr6e-4-s2"]
+O12_BEST = ["p12-ff0.95", "p12-ff0.95-s1", "p12-ff0.95-s2"]
+O12_STEPS = (500, 1000, 2000, 3000, 5000)
+
+
+def o12_ref(k, st=5000):
+    return np.mean([R[n]["ev"][st][k] for n in O12_LN])
+
+
+def o12_cells(names):
+    """Train-loss gap to LayerNorm (mean of 3 seeds) at O12_STEPS, then final val gap; mean over names."""
+    out = []
+    for st, k in [(s, 0) for s in O12_STEPS] + [(5000, 1)]:
+        v = [R[n]["ev"][st][k] - o12_ref(k, st) for n in names if st in R[n]["ev"]]
+        if len(v) < len(names) or any(math.isnan(x) for x in v):
+            out.append("<td class=num>&ndash;</td>")
+            continue
+        rng = f' <span class="rng">({min(v):+.3f} to {max(v):+.3f})</span>'.replace("-", "&minus;") if len(v) > 1 else ""
+        cls = " better" if np.mean(v) < -0.005 else ""
+        out.append(f'<td class="num{cls}">{np.mean(v):+.3f}{rng}</td>'.replace("-", "&minus;", 1))
+    return "".join(out)
+
+
+def o12_table(rows):
+    out = []
+    for label, names in rows:
+        names = [n for n in names if n in R]
+        r = R[names[0]]
+        note = f' <span class="rng">(diverged: NaN, stopped at {r["abort"]})</span>' if r["abort"] else ""
+        out.append(f"<tr><td>{label}{note}</td><td class=num>{len(names)}</td>{o12_cells(names)}</tr>")
+    return "\n".join(out)
+
+
+def o12_ff_table():
+    rows = [(f"fix factor {ff}" + (" (recipe B)" if ff == "0.4" else ""), names) for ff, names in (
+        ("0.2", ["p12-ff0.2"]), ("0.4", ["o12-bwB-lr6e-4", "p12-B-s1"]), ("0.7", ["p12-ff0.7", "p12-ff0.7-s1"]),
+        ("0.8", ["p12-ff0.8"]), ("0.9", ["p12-ff0.9"]), ("0.95", O12_BEST), ("0.98", ["p12-ff0.98"]), ("1.0", ["p12-ff1.0"]))]
+    rows[5] = ("<b>fix factor 0.95</b>", O12_BEST)
+    return o12_table(rows)
+
+
+def o12_knob_table():
+    return o12_table([
+        ("<b>fix factor 0.95, first 6 blocks, momentum 0.3, one group of 768</b>", O12_BEST),
+        ("&nbsp;&nbsp;BW in the first 3 blocks", ["p12-ff0.95-L3"]),
+        ("&nbsp;&nbsp;BW in the first 4 blocks", ["p12-ff0.95-L4"]),
+        ("&nbsp;&nbsp;BW in the first 9 blocks", ["p12-ff0.95-L9"]),
+        ("&nbsp;&nbsp;momentum 0.15", ["p12-ff0.95-mom0.15"]),
+        ("&nbsp;&nbsp;momentum 0.6", ["p12-ff0.95-mom0.6"]),
+        ("&nbsp;&nbsp;groups of 384", ["p12-ff0.95-g384"]),
+        ("&nbsp;&nbsp;groups of 192", ["p12-ff0.95-g192"]),
+        ("fix factor 0.7, BW also on the attention input", ["p12-ff0.7-both"]),
+        ("fix factor 0.85, BW also on the attention input", ["p12-ff0.85-both"]),
+        ("fix factor 0.7, BW in the first 3 blocks", ["p12-ff0.7-L3"]),
+        ("fix factor 0.7, BW in the first 9 blocks", ["p12-ff0.7-L9"]),
+        ("fix factor 0.4, BW in all 12 blocks", ["p12-L12"]),
+        ("fix factor 0.4, BW in the first 3 blocks", ["p12-L3"]),
+        ("fix factor 0.4, BW also on the attention input", ["p12-both"]),
+        ("fix factor 0.4, momentum 0.1", ["p12-mom0.1"]),
+        ("fix factor 0.4, momentum 0.6", ["p12-mom0.6"]),
+        ("fix factor 0.4, RMSNorm after BW", ["p12-rms"]),
+        ("fix factor 0.4, shrink toward the identity", ["p12-shrinkI"]),
+    ])
+
+
+def o12_datasets_table():
+    rows = (("OpenWebText, 6&times;384", "o-ln-lr2e-3", "lr 2e-3", "o-bw-g2r-l3", "lr 1.5e-3, mom 0.3, ff 0.4, first 3 blocks, group 384"),
+            ("enwik8, 6&times;384", "w8-ln-lr1.5e-3", "lr 1.5e-3", "w8-bw", "lr 1.5e-3, mom 0.7, ff 0.8, all blocks, group 384"),
+            ("enwik8, 12&times;768", "w12-ln-lr6e-4", "lr 6e-4", "w12-bwB-lr6e-4", "recipe B, lr 6e-4"),
+            ("OpenWebText, 12&times;768", "o12-ln-lr6e-4", "lr 6e-4", "o12-bwB-lr6e-4", "recipe B, lr 6e-4"))
+    out = []
+    for label, ln, lnlr, bw, bwcfg in rows:
+        a, b = R[ln]["ev"][5000], R[bw]["ev"][5000]
+        out.append(f"<tr><td>{label}</td><td class=num>{a[0]:.3f} / {a[1]:.3f} <span class=rng>({lnlr})</span></td>"
+                   f"<td class=num>{b[0]:.3f} / {b[1]:.3f}</td><td>{bwcfg}</td></tr>")
+    return "\n".join(out)
+
+
+def o12_gap_chart():
+    """Train and val loss of the best BW setting minus LayerNorm (3 seeds each), every 250 steps."""
+    W, H, L, Rm, T, B = 760, 260, 56, 16, 16, 40
+    lo, hi = -0.25, 0.05
+    xs = lambda i: L + (W - L - Rm) * i / 5000
+    ys = lambda v: T + (H - T - B) * (hi - max(lo, min(hi, v))) / (hi - lo)
+    g = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="BW minus LayerNorm loss">']
+    for v in (-0.25, -0.2, -0.15, -0.1, -0.05, 0.0, 0.05):
+        g.append(f'<line x1="{L}" x2="{W - Rm}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="{"#000" if v == 0 else "#d1d9e0"}"'
+                 f'{" stroke-width=2.5" if v == 0 else ""}/>')
+        g.append(f'<text x="{L - 6}" y="{ys(v) + 4:.1f}" text-anchor="end" font-size="11" fill="#59636e">{v:+.2f}</text>')
+    for i in range(0, 5001, 1000):
+        g.append(f'<text x="{xs(i):.1f}" y="{H - B + 16}" text-anchor="middle" font-size="11" fill="#59636e">{i}</text>')
+    g.append(f'<text x="{(L + W - Rm) / 2}" y="{H - 6}" text-anchor="middle" font-size="12">Iteration</text>')
+    legend = ['<span><i style="background:#000"></i>LayerNorm (0)</span>']
+    for label, names, color in (("BW, fix factor 0.4 (recipe B, 2 seeds)", ["o12-bwB-lr6e-4", "p12-B-s1"], "#afb8c1"),
+                                ("BW, fix factor 0.95 (3 seeds)", O12_BEST, "#1a7f37")):
+        for k, dash in ((0, ""), (1, ' stroke-dasharray="6 4"')):
+            pts = " ".join(f"{xs(st):.1f},{ys(np.mean([R[n]['ev'][st][k] for n in names]) - o12_ref(k, st)):.1f}"
+                           for st in range(250, 5001, 250))
+            g.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.5"{dash} points="{pts}"/>')
+        legend.append(f'<span><i style="background:{color}"></i>{label}</span>')
+    legend.append("<span>solid = train, dashed = val</span>")
+    g.append("</svg>")
+    return '<div class="legend-line">' + "".join(legend) + "</div>\n" + "\n".join(g)
+
+
+def o12_timing():
+    p = os.path.join(LOGS, "timing-o12.out")
+    t = {}
+    if os.path.exists(p):
+        for m in re.finditer(r"^(ln|bw)-\d\s+median ([\d.]+)", open(p).read(), re.M):
+            t.setdefault(m[1], []).append(float(m[2]))
+    return {k: float(np.median(v)) for k, v in t.items()}, t
+
+
+O12_MS, O12_MS_ALL = o12_timing()
+O12_REACH = [steps_to(R[n]["ev"], o12_ref(0)) for n in O12_BEST]
+O12_GAP = [R[n]["ev"][5000][k] - o12_ref(k) for n in O12_BEST for k in (0, 1)]
+O12_WALL = 100 * (np.mean(O12_REACH) * O12_MS["bw"] / (5000 * O12_MS["ln"]) - 1)
+O12_TEXT = f"""<ul class="summary">
+  <li><b>BW beats LayerNorm on a dataset that does not overfit, at LayerNorm's best learning rate, on train and validation alike.</b>
+  Fix factor 0.95 lowers the final train loss by {-max(O12_GAP[0::2]):.3f}&ndash;{-min(O12_GAP[0::2]):.3f} and the final validation loss by
+  {-max(O12_GAP[1::2]):.3f}&ndash;{-min(O12_GAP[1::2]):.3f} (3 seeds each), against a LayerNorm seed spread of 0.0006 in validation loss.
+  BW is ahead at every evaluation and reaches LayerNorm's final train loss at step {min(O12_REACH):.0f}&ndash;{max(O12_REACH):.0f} of 5000
+  ({100 * (1 - np.mean(O12_REACH) / 5000):.0f}% fewer steps).</li>
+  <li><b>The fix factor is what mattered.</b> The previous recipe (0.4, from the GPT-2 runs) only tied LayerNorm. The gain grows steadily with the
+  fix factor up to 0.95&ndash;0.98, as the paper intends (keep the covariance almost intact). At 1.0 (no shrinkage) training diverges, so some shrinkage is required.</li>
+  <li><b>The other knobs were near their best already:</b> BW in the first 3&ndash;6 blocks (9 blocks: less than half the gain; all 12: much worse than LayerNorm),
+  momentum 0.15&ndash;0.3, one group of 768. BW on the attention input, RMSNorm after BW and shrinking toward the identity add nothing.</li>
+  <li><b>Small blocks hurt here too:</b> at fix factor 0.95, groups of 384 lose a third of the gain and groups of 192 almost all of it, as in the block-size section above.</li>
+  <li><b>It also wins in wall-clock time:</b> alone on one H100, BW costs {O12_MS["bw"]:.1f} against {O12_MS["ln"]:.1f} ms per iteration
+  ({O12_MS["bw"] / O12_MS["ln"]:.3f}&times;), so reaching LayerNorm's final loss takes {-O12_WALL:.0f}% less training time. The relative overhead is half that of the 6&times;384 model (1.13&times;): BW's extra time grew {(O12_MS["bw"] - O12_MS["ln"]) / (BW_MS - LN_MS):.1f}&times;
+  ({BW_MS - LN_MS:.1f} to {O12_MS["bw"] - O12_MS["ln"]:.1f} ms), the whole step {O12_MS["ln"] / LN_MS:.1f}&times;.</li>
+  <li><b>BW tolerates a higher learning rate.</b> LayerNorm is best at 6e-4, already worse at 1e-3 and 1.5e-3, and at 2e-3 its loss jumps back up early and never recovers.
+  BW is flat from 6e-4 to 1.5e-3 and still trains normally at 2e-3; both fail at 3e-3. Its best single run (lr 1e-3, one seed) is 0.054 below LayerNorm's best in final train loss.</li>
+  <li><b>Caveats:</b> about 25 settings were scored on the same validation set, so the chosen one is slightly favored; the three seeds and the matching train-loss gain make selection noise an unlikely explanation.
+  The step saving is measured inside a schedule that decays to step 5000, so a 13% shorter BW schedule would not necessarily match LayerNorm exactly.
+  One model size, 5000 steps (82M tokens).</li>
+</ul>"""
+
+
+def o12_lr_table():
+    out = []
+    for lr in ("6e-4", "1e-3", "1.5e-3", "2e-3", "3e-3"):
+        ln = O12_LN if lr == "6e-4" else [f"o12-ln-lr{lr}" if lr in ("1e-3", "1.5e-3") else f"q12-ln-lr{lr}"]
+        bw = O12_BEST if lr == "6e-4" else [f"q12-bw-lr{lr}"]
+        cells = []
+        for names in (ln, bw):
+            names = [n for n in names if n in R]
+            if not names:
+                cells.append("<td class=num>&ndash;</td><td class=num>&ndash;</td>")
+                continue
+            r = R[names[0]]
+            if r["abort"] or any(math.isnan(v) for v in r["ev"][max(r["ev"])]):
+                cells.append(f'<td class=num colspan=2>diverged (NaN by step {r["abort"] or max(r["ev"])})</td>')
+            elif max(r["ev"]) < 5000:
+                cells.append(f"<td class=num colspan=2>running (step {max(r['ev'])})</td>")
+            else:
+                f = [np.mean([R[n]["ev"][5000][k] for n in names]) for k in (0, 1)]
+                ev = r["ev"]
+                rise = max((ev[s][0] - min(ev[x][0] for x in ev if x <= s), s) for s in ev)
+                note = (f' <span class="rng">(unstable: loss rose by {rise[0]:.1f} by step {rise[1]})</span>'
+                        if rise[0] > 0.2 else "")
+                cls = " better" if f[0] < o12_ref(0) - 0.005 else ""
+                cells.append(f'<td class="num{cls}">{f[0]:.3f}{note}</td><td class="num{cls}">{f[1]:.3f}</td>')
+        out.append(f"<tr><td>{lr}</td>{''.join(cells)}</tr>")
+    return "\n".join(out)
+
+
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Causal BW on nanoGPT: what works</title>
 {STYLE}
+<script>window.MathJax = {{ tex: {{ inlineMath: [["$", "$"]] }} }};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <style>.figcap {{ color: var(--muted); font-style: italic; font-size: 12.5px; margin: 6px 0 18px 28px; }}</style>
 </head>
 <body>
@@ -523,6 +756,41 @@ Without dropout every model overfits after about step 1000 (validation rises); B
 <p class="cap">Condition number (largest / second-smallest eigenvalue; LayerNorm output always has one null direction) of the MLP input covariance, one training batch, eval mode. Layers 1&ndash;5: geometric mean.</p>
 {{COND_TEXT}}
 
+<h2>Block size and covariance estimation error: does the paper's rule hold?</h2>
+<p>The paper chooses the block size from an error budget: the absolute Frobenius error of a block's covariance estimate, $e_c \\sim \\sqrt{{c^2/(2V_{{\\text{{eff}}}})}}$,
+must stay below $e_{{\\max}}$, giving $c = e_{{\\max}}\\sqrt{{2V/\\alpha}}$, with off-diagonal shrinkage ff close to 1. For nanoGPT ($V = 64 \\times 256$ tokens, $\\alpha = 0.7$)
+that is $c \\approx 22$ for $e_{{\\max}} = 0.1$ and $c \\approx 43$ for $e_{{\\max}} = 0.2$. The best recipe uses the opposite: one block of 384 and ff 0.8 (0.4 with dropout).</p>
+<h3>Training with small blocks and ff near 1</h3>
+<table>
+<tr><th>BW whitening blocks (ns_chol, lr 1.5e-3, momentum 0.7, seed 1337)</th><th class="num">Train loss, step 500</th><th class="num">step 1000</th><th class="num">step 1750</th><th class="num">step 5000</th><th></th></tr>
+{block_sweep_table()}
+</table>
+<p class="cap">Runs stop once they are 50% worse than LayerNorm at the same step. Every block size the rule allows is worse than one block of 384 and, from step 1000, worse than LayerNorm; ff 1.0 is worse than 0.9.
+Earlier runs with Cholesky agree (groups of 128 and 192 worse than 384), so this is not specific to ns_chol.</p>
+<h3>Measuring the estimation error</h3>
+<p>Inputs of the 6 BW layers of the best recipe, frozen at steps 250, 1000, 2500 and 5000 (<code>train.py --cov_dump_dir</code>, analysis <code>nlp/study/cov_error.py</code>):
+64 training batches per step; 32 give the estimates and 32 others (524k tokens) the reference covariance $\\Sigma$. The estimate is the running average the layer uses
+(newest batch weight $\\alpha = 0.7$, model frozen, so this is if anything optimistic); the block size is varied at analysis time.</p>
+<table>
+<tr><th class="num">Block size $c$</th><th class="num">Paper's error, predicted</th><th class="num">measured</th><th class="num">Relative spectral error</th><th class="num">isotropic bound</th>
+<th class="num">Output distance from white</th><th class="num">with exact blocks</th><th class="num">excess from estimation</th><th class="num">Output cond</th><th class="num">SND</th></tr>
+{cov_error_table()}
+</table>
+<p class="cap">Step 1000, mean over layers (cond: geometric mean). Paper's error: $\\lVert \\hat\\Sigma_b - \\Sigma_b \\rVert_F$ on the correlation scale, mean over blocks, prediction $\\sqrt{{c^2\\alpha/2V}}$.
+Relative spectral error: $\\lVert \\hat\\Sigma_b - \\Sigma_b \\rVert_2 / \\lVert \\Sigma_b \\rVert_2$, bound $2\\sqrt{{c\\alpha/V}} + c\\alpha/V$.
+Output distance from white: $\\lVert W\\Sigma W^\\top - I \\rVert_F / \\sqrt{{C}}$ with $W$ the block-diagonal ZCA of the estimate, on held-out batches; "with exact blocks" uses $W$ from $\\Sigma$'s own blocks (no noise).
+SND: RMS stochastic normalization disturbance per output channel (below). Steps 250, 2500 and 5000 give the same picture; single-batch estimates are about 30% noisier.</p>
+<p><b>Literature.</b> The relative operator-norm error is the standard measure of covariance estimation: for $n$ samples in $p$ dimensions,
+$\\lVert\\hat\\Sigma - \\Sigma\\rVert \\le (2\\sqrt{{p/n}} + p/n)\\lVert\\Sigma\\rVert$, so the samples needed grow linearly in $p$, not quadratically
+(Bai&ndash;Yin law; <a href="https://arxiv.org/abs/1008.1716">Levina &amp; Vershynin 2012</a>, Vershynin's random-matrix notes). For batch whitening,
+<a href="https://arxiv.org/abs/1904.03441">IterNorm (Huang et al., CVPR 2019)</a> defines the <i>stochastic normalization disturbance</i> (SND): how much a sample's whitened output varies with the mini-batch used to estimate the statistics,
+and <a href="https://arxiv.org/abs/2003.12327">Huang et al., CVPR 2020</a> measure it against group size: smaller groups reduce SND but leave the output partly correlated (worse conditioning), so group size is a trade-off.
+The sample counts are not very different: their 1024 samples for $d = 128$ are 8 per dimension, and one running-average window here holds
+{{PER_CH_NOM:.0f}} tokens per channel, about {{PER_CH:.0f}} effective ones. What differs is the structure of the covariance: these language-model activations have a few strong
+directions spanning all channels (input condition numbers $10^4$&ndash;$10^5$), so the relative error stays small and the correlations that blocks drop are large.
+In their setting the noise side dominated, and in ours the conditioning side does.</p>
+{{BLOCK_TEXT}}
+
 <h2>Vanilla nanoGPT (dropout 0.2 everywhere)</h2>
 <table>
 <tr><th>Configuration</th><th class="num">Seeds</th><th class="num">ms / iter</th><th class="num">Mean train loss</th><th class="num">Final train loss</th>
@@ -551,6 +819,38 @@ The gap opens in the second half, as the learning rate decays, and settles at ab
 {catch_up(D10_LN, D10_BW, 10000)}</p>
 {{DROPOUT10K_TEXT}}
 
+<h2 id="owt">Beyond Shakespeare: 12&times;768 on OpenWebText</h2>
+<p>shakespeare_char is small enough that every model overfits after about 1000 steps, so validation cannot show a gain there. OpenWebText and enwik8 are
+seen less than once in 5000 steps (64&nbsp;&times;&nbsp;256 tokens per step, 82M tokens), so validation tracks training. All runs below: 5000 steps, cosine schedule to 5000, warmup 100, dropout 0.</p>
+<h3>First results: the Shakespeare and GPT-2 recipes tie LayerNorm</h3>
+<table>
+<tr><th>Dataset, model</th><th class="num">LayerNorm, final train / val</th><th class="num">BW, final train / val</th><th>BW setting</th></tr>
+{o12_datasets_table()}
+</table>
+<p class="cap">One seed each, LayerNorm at its best learning rate. Recipe B: momentum 0.3, fix factor 0.4, BW in the first 6 blocks, one group of 768 (the GPT-2 setting).</p>
+<h3>Search at LayerNorm's learning rate (12&times;768 OpenWebText, lr 6e-4)</h3>
+<table>
+<tr><th>BW setting (first 6 blocks, momentum 0.3, one group of 768)</th><th class="num">Seeds</th><th class="num">Train loss vs. LayerNorm, step 500</th><th class="num">1000</th><th class="num">2000</th><th class="num">3000</th><th class="num">5000 (final)</th><th class="num">Final val loss vs. LayerNorm</th></tr>
+{o12_ff_table()}
+</table>
+<table>
+<tr><th>Other changes</th><th class="num">Seeds</th><th class="num">Train loss vs. LayerNorm, step 500</th><th class="num">1000</th><th class="num">2000</th><th class="num">3000</th><th class="num">5000 (final)</th><th class="num">Final val loss vs. LayerNorm</th></tr>
+{o12_knob_table()}
+</table>
+<p class="cap">Loss difference from LayerNorm (mean of 3 seeds: final train {o12_ref(0):.4f}, val {o12_ref(1):.4f}), same learning rate and schedule; negative = better, range over seeds in grey.
+Seed-to-seed spread: about &plusmn;0.003 for BW, and LayerNorm's three seeds end within 0.005 (train) and 0.0006 (val).</p>
+{o12_gap_chart()}
+<p class="figcap"><b>Figure 4:</b> BW minus LayerNorm, 12&times;768 OpenWebText, lr 6e-4, mean over seeds. Train loss solid, validation dashed (they overlap: no overfitting).
+With fix factor 0.4 the early lead is gone by step 2000; with 0.95 BW stays ahead to the end.</p>
+<h3>Wall-clock time and learning-rate tolerance</h3>
+<table>
+<tr><th>Learning rate</th><th class="num">LayerNorm final train</th><th class="num">val</th><th class="num">BW (fix factor 0.95) final train</th><th class="num">val</th></tr>
+{o12_lr_table()}
+</table>
+<p class="cap">lr 6e-4: mean of 3 seeds each; other rates one seed. Same schedule (warmup 100, cosine to 5000, minimum lr 1e-4) for every run. Step time, alone on one H100 (<code>nlp/study/timing13.sh</code>, LayerNorm and BW alternated 6 times, median of each run's iterations 50&ndash;400):
+LayerNorm {" / ".join(f"{v:.1f}" for v in O12_MS_ALL["ln"])} ms, BW {" / ".join(f"{v:.1f}" for v in O12_MS_ALL["bw"])} ms; the first LayerNorm run is a warm-up outlier and the medians are used.</p>
+{{O12_TEXT}}
+
 <h2>Does it carry over to GPT-2?</h2>
 <table>
 <tr><th>GPT-2 124M, OpenWebText, 1 GPU, 5000 steps (cosine to 5000)</th><th class="num">LayerNorm train loss</th><th class="num">BW train loss</th><th class="num">Gap</th><th class="num">Steps for BW to reach LayerNorm's final loss</th></tr>
@@ -566,7 +866,8 @@ The gap opens in the second half, as the learning rate decays, and settles at ab
 </body>
 </html>
 """
-html = (html.replace("{COND_TEXT}", COND_TEXT).replace("{DROPOUT_TEXT}", DROPOUT_TEXT)
-        .replace("{DROPOUT10K_TEXT}", DROPOUT10K_TEXT))
+html = (html.replace("{COND_TEXT}", COND_TEXT).replace("{BLOCK_TEXT}", BLOCK_TEXT)
+        .replace("{PER_CH_NOM:.0f}", f"{64 * 256 / 0.7 / 384:.0f}").replace("{PER_CH:.0f}", f"{PER_CH:.0f}").replace("{DROPOUT_TEXT}", DROPOUT_TEXT)
+        .replace("{DROPOUT10K_TEXT}", DROPOUT10K_TEXT).replace("{O12_TEXT}", O12_TEXT))
 open(OUT, "w").write(html)
 print("wrote", OUT)

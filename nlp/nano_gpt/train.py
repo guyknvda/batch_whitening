@@ -105,6 +105,9 @@ bw_ns_refresh = 0  # ns_warm: cold Newton-Schulz restart every this many steps (
 log_conditioning = True  # log covariance condition numbers of the sublayer inputs at each eval
 abort_ref_log = ""  # stop early if eval train loss exceeds abort_ratio x this log's loss at the same step
 abort_ratio = 1.3
+cov_dump_dir = ""  # non-empty: save BW-layer input statistics at cov_dump_steps (see cov_dump)
+cov_dump_steps = "250,1000,2500,5000"  # comma-separated iterations
+cov_dump_batches = 64
 allow_causal_leak = False  # run even if the startup check finds future tokens leaking in training mode
 learning_rate = 6e-4 # max learning rate
 max_iters = 600000 # total number of training iterations
@@ -602,7 +605,11 @@ def conditioning():
     def grab(key, l):
         def hook(mod, inp, out=None):
             x = inp[0].detach().double().reshape(-1, inp[0].shape[-1])
-            ev = torch.linalg.eigvalsh(torch.cov(x.T))
+            try:
+                ev = torch.linalg.eigvalsh(torch.cov(x.T))
+            except torch.linalg.LinAlgError:  # an eigensolver failure must not end the run
+                sites[key].append((l, float("nan")))
+                return
             sites[key].append((l, (ev[-1] / ev[0 if key == "resid" else 1].clamp_min(1e-30)).item()))
         return hook
 
@@ -620,6 +627,40 @@ def conditioning():
             h.remove()
         model.train()
     return {k: [c for _, c in sorted(v)] for k, v in sites.items()}
+
+
+@torch.no_grad()
+def cov_dump():
+    """Per-batch input statistics of every BW layer over cov_dump_batches
+    training batches, for offline covariance-estimation analysis: sum and
+    X^T X (float64) of each batch, saved to cov_dump_dir/step{iter_num}.pt.
+    Same no_grad forward as bw_health, so training is unaffected."""
+    layers = [l for l in getattr(raw_model, "bw_layers", [])
+              if hasattr(l, "running_mean") and hasattr(l, "num_groups")]
+    stats = [[] for _ in layers]
+
+    def grab(i):
+        def hook(mod, inp, out):
+            x = inp[0].detach().double().reshape(-1, inp[0].shape[-1])
+            stats[i].append((x.sum(0).cpu(), (x.T @ x).cpu()))
+        return hook
+
+    hs = [l.register_forward_hook(grab(i)) for i, l in enumerate(layers)]
+    try:
+        for _ in range(cov_dump_batches):
+            Xh, _ = get_batch('train')
+            with ctx:
+                model(Xh)
+    finally:
+        for h in hs:
+            h.remove()
+    stats = [st for st in stats if st]
+    os.makedirs(cov_dump_dir, exist_ok=True)
+    torch.save({"n": batch_size * block_size, "step": iter_num,
+                "sum": torch.stack([torch.stack([s for s, _ in st]) for st in stats]),
+                "xtx": torch.stack([torch.stack([q for _, q in st]) for st in stats])},
+               os.path.join(cov_dump_dir, f"step{iter_num}.pt"))
+    print(f"step {iter_num}: cov_dump {len(stats)} layers x {cov_dump_batches} batches -> {cov_dump_dir}")
 
 
 abort_ref = {}
@@ -688,6 +729,8 @@ while True:
                 }
                 print(f"saving checkpoint to {out_dir}")
                 torch.save(checkpoint, os.path.join(out_dir, 'ckpt.pt'))
+    if cov_dump_dir and master_process and str(iter_num) in cov_dump_steps.split(","):
+        cov_dump()
     if iter_num == 0 and eval_only:
         break
 

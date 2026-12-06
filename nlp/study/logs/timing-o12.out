@@ -1,0 +1,14 @@
+NVIDIA H100 80GB HBM3
+ln-1   median 96.2 ms / iter, mean 97.1 (iters 50-400, n=351)
+bw-1   median 96.6 ms / iter, mean 96.7 (iters 50-400, n=351)
+ln-2   median 90.3 ms / iter, mean 90.4 (iters 50-400, n=351)
+bw-2   median 96.5 ms / iter, mean 96.6 (iters 50-400, n=351)
+NVIDIA H100 80GB HBM3
+ln-3   median 90.2 ms / iter, mean 91.0 (iters 50-400, n=351)
+bw-3   median 95.8 ms / iter, mean 95.8 (iters 50-400, n=351)
+ln-4   median 90.0 ms / iter, mean 90.0 (iters 50-400, n=351)
+bw-4   median 96.1 ms / iter, mean 96.1 (iters 50-400, n=351)
+ln-5   median 89.9 ms / iter, mean 90.0 (iters 50-400, n=351)
+bw-5   median 95.9 ms / iter, mean 96.0 (iters 50-400, n=351)
+ln-6   median 89.8 ms / iter, mean 89.9 (iters 50-400, n=351)
+bw-6   median 95.8 ms / iter, mean 95.8 (iters 50-400, n=351)
