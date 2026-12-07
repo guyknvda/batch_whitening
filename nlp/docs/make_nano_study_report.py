@@ -365,16 +365,19 @@ def chart():
     return '<div class="legend-line">' + "".join(legend) + "</div>\n" + "\n".join(g)
 
 
-def curves(lines, ymin, ymax, ticks, label, xmax=5000):
-    """Learning curves on a log y axis: train loss solid, val loss dashed, mean over each run group."""
-    W, H, L, Rm, T, B = 760, 320, 56, 16, 16, 40
-    xs = lambda i: L + (W - L - Rm) * i / xmax
+def curves(lines, ymin, ymax, ticks, label, xmax=5000, kinds=(0, 1), W=760, title="", legend_html=True, xmin=0):
+    """Learning curves on a log y axis: train loss solid, val loss dashed, mean over each run group.
+    kinds: 0 = train, 1 = val; with one kind every line is solid."""
+    H, L, Rm, T, B = 320, 56, 16, 16 + (18 if title else 0), 40
+    xs = lambda i: L + (W - L - Rm) * (i - xmin) / (xmax - xmin)
     ys = lambda v: T + (H - T - B) * (math.log(ymax) - math.log(min(ymax, max(ymin, v)))) / (math.log(ymax) - math.log(ymin))
     g = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="{label}">']
+    if title:
+        g.append(f'<text x="{(L + W - Rm) / 2}" y="16" text-anchor="middle" font-size="13" font-weight="600">{title}</text>')
     for v in ticks:
         g.append(f'<line x1="{L}" x2="{W - Rm}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="#d1d9e0"/>')
         g.append(f'<text x="{L - 6}" y="{ys(v) + 4:.1f}" text-anchor="end" font-size="11" fill="#59636e">{v:g}</text>')
-    for i in range(0, xmax + 1, xmax // 5):
+    for i in range(xmin, xmax + 1, (xmax - xmin) // (3 if xmin else 5)):
         g.append(f'<text x="{xs(i):.1f}" y="{H - B + 16}" text-anchor="middle" font-size="11" fill="#59636e">{i}</text>')
     g.append(f'<text x="{(L + W - Rm) / 2}" y="{H - 6}" text-anchor="middle" font-size="12">Iteration</text>')
     g.append(f'<text x="14" y="{(T + H - B) / 2}" text-anchor="middle" font-size="12" '
@@ -382,14 +385,18 @@ def curves(lines, ymin, ymax, ticks, label, xmax=5000):
     legend = []
     for name, names, color in lines:
         names = [n for n in names if n in R]
-        steps = sorted(set.intersection(*(set(R[n]["ev"]) for n in names)))
+        steps = sorted(st for st in set.intersection(*(set(R[n]["ev"]) for n in names)) if st >= xmin)
         for k, dash in ((0, ""), (1, ' stroke-dasharray="6 4"')):
+            if k not in kinds:
+                continue
+            dash = dash if len(kinds) > 1 else ""
             pts = " ".join(f"{xs(st):.1f},{ys(np.mean([R[n]['ev'][st][k] for n in names])):.1f}" for st in steps)
             g.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.2"{dash} points="{pts}"/>')
         legend.append(f'<span><i style="background:{color}"></i>{name}</span>')
-    legend.append('<span>solid = train, dashed = val</span>')
+    if len(kinds) > 1:
+        legend.append('<span>solid = train, dashed = val</span>')
     g.append("</svg>")
-    return '<div class="legend-line">' + "".join(legend) + "</div>\n" + "\n".join(g)
+    return ('<div class="legend-line">' + "".join(legend) + "</div>\n" if legend_html else "") + "\n".join(g)
 
 
 def curves_nodrop():
@@ -558,6 +565,19 @@ def o12_datasets_table():
     return "\n".join(out)
 
 
+def o12_curves():
+    """Train (left) and validation (right) learning curves side by side, same y axis."""
+    lines = [("LayerNorm, lr 6e-4 (3 seeds)", O12_LN, "#000"),
+             ("BW, fix factor 0.4 (recipe B, 2 seeds)", ["o12-bwB-lr6e-4", "p12-B-s1"], "#afb8c1"),
+             ("BW, fix factor 0.95 (3 seeds)", O12_BEST, "#1a7f37")]
+    legend = "".join(f'<span><i style="background:{c}"></i>{name}</span>' for name, _, c in lines)
+    ticks = (4.0, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7)
+    panels = [curves(lines, 4.0, 4.7, ticks, f"{t} loss, 12x768 OpenWebText", kinds=(k,), W=460, title=f"{t} loss",
+                     legend_html=False, xmin=2000) for k, t in ((0, "Train"), (1, "Validation"))]
+    return (f'<div class="legend-line">{legend}</div>\n<div style="display:flex; gap:12px">'
+            + "".join(f'<div style="flex:1; min-width:0">{p}</div>' for p in panels) + "</div>")
+
+
 def o12_gap_chart():
     """Train and val loss of the best BW setting minus LayerNorm (3 seeds each), every 250 steps."""
     W, H, L, Rm, T, B = 760, 260, 56, 16, 16, 40
@@ -612,7 +632,7 @@ O12_TEXT = f"""<ul class="summary">
   <li><b>It also wins in wall-clock time:</b> alone on one H100, BW costs {O12_MS["bw"]:.1f} against {O12_MS["ln"]:.1f} ms per iteration
   ({O12_MS["bw"] / O12_MS["ln"]:.3f}&times;), so reaching LayerNorm's final loss takes {-O12_WALL:.0f}% less training time. The relative overhead is half that of the 6&times;384 model (1.13&times;): BW's extra time grew {(O12_MS["bw"] - O12_MS["ln"]) / (BW_MS - LN_MS):.1f}&times;
   ({BW_MS - LN_MS:.1f} to {O12_MS["bw"] - O12_MS["ln"]:.1f} ms), the whole step {O12_MS["ln"] / LN_MS:.1f}&times;.</li>
-  <li><b>BW tolerates a higher learning rate.</b> LayerNorm is best at 6e-4, already worse at 1e-3 and 1.5e-3, and at 2e-3 its loss jumps back up early and never recovers.
+  <li><b>BW tolerates a higher learning rate.</b> LayerNorm is best at 6e-4: worse below it (3e-4, 4e-4) and above it (1e-3, 1.5e-3), and at 2e-3 its loss jumps back up early and never recovers.
   BW is flat from 6e-4 to 1.5e-3 and still trains normally at 2e-3; both fail at 3e-3. Its best single run (lr 1e-3, one seed) is 0.054 below LayerNorm's best in final train loss.</li>
   <li><b>Caveats:</b> about 25 settings were scored on the same validation set, so the chosen one is slightly favored; the three seeds and the matching train-loss gain make selection noise an unlikely explanation.
   The step saving is measured inside a schedule that decays to step 5000, so a 13% shorter BW schedule would not necessarily match LayerNorm exactly.
@@ -622,7 +642,7 @@ O12_TEXT = f"""<ul class="summary">
 
 def o12_lr_table():
     out = []
-    for lr in ("6e-4", "1e-3", "1.5e-3", "2e-3", "3e-3"):
+    for lr in ("3e-4", "4e-4", "6e-4", "1e-3", "1.5e-3", "2e-3", "3e-3"):
         ln = O12_LN if lr == "6e-4" else [f"o12-ln-lr{lr}" if lr in ("1e-3", "1.5e-3") else f"q12-ln-lr{lr}"]
         bw = O12_BEST if lr == "6e-4" else [f"q12-bw-lr{lr}"]
         cells = []
@@ -839,15 +859,18 @@ seen less than once in 5000 steps (64&nbsp;&times;&nbsp;256 tokens per step, 82M
 </table>
 <p class="cap">Loss difference from LayerNorm (mean of 3 seeds: final train {o12_ref(0):.4f}, val {o12_ref(1):.4f}), same learning rate and schedule; negative = better, range over seeds in grey.
 Seed-to-seed spread: about &plusmn;0.003 for BW, and LayerNorm's three seeds end within 0.005 (train) and 0.0006 (val).</p>
+{o12_curves()}
+<p class="figcap"><b>Figure 4:</b> Learning curves, 12&times;768 OpenWebText, lr 6e-4 for every run. Eval-mode train loss (left) and validation loss (right), every 250 steps from step 2000 (earlier steps are off the scale), averaged over the seeds of each configuration.
+The two panels are almost identical: validation tracks training throughout (no overfitting). With fix factor 0.4, BW has merged with LayerNorm by step 2000; with 0.95 it stays below to the end. Figure 5 shows the differences over the whole run.</p>
 {o12_gap_chart()}
-<p class="figcap"><b>Figure 4:</b> BW minus LayerNorm, 12&times;768 OpenWebText, lr 6e-4, mean over seeds. Train loss solid, validation dashed (they overlap: no overfitting).
+<p class="figcap"><b>Figure 5:</b> BW minus LayerNorm, 12&times;768 OpenWebText, lr 6e-4, mean over seeds. Train loss solid, validation dashed (they overlap: no overfitting).
 With fix factor 0.4 the early lead is gone by step 2000; with 0.95 BW stays ahead to the end.</p>
 <h3>Wall-clock time and learning-rate tolerance</h3>
 <table>
 <tr><th>Learning rate</th><th class="num">LayerNorm final train</th><th class="num">val</th><th class="num">BW (fix factor 0.95) final train</th><th class="num">val</th></tr>
 {o12_lr_table()}
 </table>
-<p class="cap">lr 6e-4: mean of 3 seeds each; other rates one seed. Same schedule (warmup 100, cosine to 5000, minimum lr 1e-4) for every run. Step time, alone on one H100 (<code>nlp/study/timing13.sh</code>, LayerNorm and BW alternated 6 times, median of each run's iterations 50&ndash;400):
+<p class="cap">lr 6e-4: mean of 3 seeds each; other rates one seed; BW was not run below 6e-4. Same schedule (warmup 100, cosine to 5000, minimum lr 1e-4) for every run. Step time, alone on one H100 (<code>nlp/study/timing13.sh</code>, LayerNorm and BW alternated 6 times, median of each run's iterations 50&ndash;400):
 LayerNorm {" / ".join(f"{v:.1f}" for v in O12_MS_ALL["ln"])} ms, BW {" / ".join(f"{v:.1f}" for v in O12_MS_ALL["bw"])} ms; the first LayerNorm run is a warm-up outlier and the medians are used.</p>
 {{O12_TEXT}}
 

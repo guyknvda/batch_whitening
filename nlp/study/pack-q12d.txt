@@ -1,0 +1,3 @@
+# 12x768 OWT: LayerNorm below lr 6e-4, to check that 6e-4 is LayerNorm's best rate
+q12-ln-lr3e-4 --normalization_type=layer_norm --learning_rate=3e-4 --n_layer=12 --n_head=12 --n_embd=768 --wandb_log=False --dataset=openwebtext --data_root=/home/hsivan/.cache
+q12-ln-lr4e-4 --normalization_type=layer_norm --learning_rate=4e-4 --n_layer=12 --n_head=12 --n_embd=768 --wandb_log=False --dataset=openwebtext --data_root=/home/hsivan/.cache
